@@ -1,0 +1,5 @@
+# shop-web configuration, version 1 (known good).
+title = "Night Shift demo shop"
+port = 8000
+max_connections = 32
+cache_dir = "/srv/data/cache"

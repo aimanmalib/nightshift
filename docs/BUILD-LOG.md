@@ -11,3 +11,11 @@ One line per work session. Times are Malaysia time (UTC+8).
   picked the next free port), actuator `/health` 200 via `docker compose exec`, actuator 401 without token and 200
   with it from the agent container, Mailpit UI 200, actuator not published, box `cpus 1.0` / 1 GiB / 256 pids,
   agent non-root. `down` left 0 containers. 24 unit tests green. ADR 0002 (CLI path, service names).
+- 2026-11-29 13:35: P1 box world. ADR 0002 step 2 first (package `nightshift_agent/`, CLI `./nightshift`).
+  Box now runs shop-web, shop-worker (SQLite orders), reports-cron (pausable), watchdog (cgroup CPU/memory, tmpfs
+  fill, /health, supervisord states; 3 samples to fire and to resolve; JSON to agent /alerts + mail to Mailpit) and
+  `./nightshift chaos`. E2E against the live stack (`pytest -m e2e tests/e2e/test_world_chaos.py`, 6 passed in
+  459 s): cpu -> cpu_high (shop-worker) 19 s, cpu-cron -> cpu_high (reports-cron) 24 s, crash -> service_down
+  (shop-web) 18 s, disk-cache -> disk_high 20 s, disk -> disk_high 77 s, leak -> memory_high 171 s; reset cleared
+  every alert; each alert also reached Mailpit. `chaos cpu --for 8`: CPU 94 % then 7 % after the deadline; `--for
+  900` refused. 38 unit tests green. ADR 0003. `down` left 0 containers.

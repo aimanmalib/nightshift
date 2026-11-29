@@ -19,6 +19,9 @@ RUN pip install --no-cache-dir "uv==${UV_VERSION}" \
 COPY config/ /opt/config/
 COPY box/ /opt/box/
 COPY box/supervisord.conf /etc/supervisor/conf.d/nightshift.conf
+COPY box/etc/shop/versions/ /etc/shop/versions/
+COPY box/runbooks/ /srv/runbooks/
 
 WORKDIR /opt/box
-CMD ["/usr/bin/supervisord", "-n", "-c", "/etc/supervisor/supervisord.conf"]
+# tmpfs mounts start empty: build the world (orders DB, folders, web.toml symlink), then hand over to supervisord.
+CMD ["sh", "-c", "python -m world.setup && exec /usr/bin/supervisord -n -c /etc/supervisor/supervisord.conf"]

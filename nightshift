@@ -4,6 +4,8 @@
 #   down     stop it and remove its containers, network and volumes
 #   doctor   check Docker, Compose, ports and keys, and print fixes
 #   status   show the containers of this project
+#   chaos K  break the box on purpose: cpu cpu-cron disk disk-cache crash leak reset status [--for SECONDS]
+#   world    show what the box watchdog sees right now (active alerts, last sample)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -94,6 +96,19 @@ cmd_down() {
 
 cmd_status() { need_docker; compose ps; }
 
+box_exec() {  # run a world command inside the box (the CLI hides the service name)
+  need_docker
+  running || die "the sandbox is not running; start it with ./nightshift up"
+  compose exec -T -w /opt/box nightshift-box "$@"
+}
+
+cmd_chaos() {
+  [[ $# -ge 1 ]] || die "usage: ./nightshift chaos <cpu|cpu-cron|disk|disk-cache|crash|leak|reset|status> [--for SECONDS]"
+  box_exec python -m world.chaos "$@"
+}
+
+cmd_world() { box_exec cat /run/watchdog/state.json; }
+
 cmd_doctor() {
   local bad=0
   check() {  # check OK|FAIL message [fix]
@@ -122,13 +137,15 @@ cmd_doctor() {
   return "$bad"
 }
 
-usage() { sed -n '2,7p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,8p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 case "${1:-help}" in
   up) cmd_up ;;
   down) cmd_down ;;
   doctor) cmd_doctor ;;
   status) cmd_status ;;
+  chaos) shift; cmd_chaos "$@" ;;
+  world) cmd_world ;;
   init-env) init_env ;;  # used by tests and CI: prepare .env without starting anything
   help|-h|--help) usage ;;
   *) usage; exit 2 ;;

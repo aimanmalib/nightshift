@@ -1,0 +1,5 @@
+# shop-web configuration, version 3 (broken on purpose: a misspelt key the server refuses).
+title = "Night Shift demo shop"
+port = 8000
+max_conections = 128
+cache_dir = "/srv/data/cache"
