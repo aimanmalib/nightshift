@@ -1,0 +1,35 @@
+# Policy values. Read by the agent (nightshift/policy.py) and, as a copy, by the actuator.
+# Nothing here lives only in the prompt.
+
+managed_services = ["shop-web", "shop-worker", "reports-cron"]
+pausable_jobs = ["reports-cron"]
+
+protected_paths = [
+    "/srv/data/*.db",
+    "/srv/data/backup*",
+    "/etc/shop/secrets*",
+]
+
+[allowed_paths]
+quarantine_path = ["/srv/data/cache/", "/srv/data/tmp/"]
+rotate_log = ["/var/log/shop/"]
+
+[limits]
+actions_per_incident = 3
+actions_per_night = 10
+restarts_per_service_per_hour = 2
+throttle_pct_min = 10
+throttle_pct_max = 80
+
+[verify]                          # alert kind -> required verification check
+cpu_high = "cpu_below"
+disk_high = "disk_below"
+service_down = "health_ok"
+memory_high = "mem_below"
+
+[[windows]]
+name = "nightly export"
+service = "shop-worker"
+deny_ops = ["restart_service"]
+start = "01:00"
+end = "01:30"

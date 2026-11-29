@@ -1,0 +1,14 @@
+# The sandbox "world": watchdog thresholds and chaos limits.
+
+[watchdog]
+sample_every_s = 5
+consecutive_samples = 3
+cpu_high_pct = 85                 # of the box CPU quota
+disk_high_pct = 90
+memory_high_pct = 85
+alert_email = "oncall@nightshift.local"
+
+[chaos]
+self_stop_after_s = 600           # every chaos stops on its own after 10 minutes
+disk_write_mb_per_s = 1
+leak_mb_per_s = 5

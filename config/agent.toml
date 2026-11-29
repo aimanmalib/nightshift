@@ -1,0 +1,30 @@
+# Agent settings. Code reads these values; it does not hard-code them.
+
+[llm]
+provider = "anthropic"            # "anthropic" | "openai" (OpenAI-compatible, non-Claude models only) | "offline"
+model = "claude-opus-5-5"         # NIGHTSHIFT_MODEL overrides; dev runs use claude-haiku-5-5
+effort = "medium"                 # output_config.effort, set explicitly (Opus 5.5 default is medium)
+timeout_s = 60
+max_retries = 1
+
+[intake]
+mailpit_poll_s = 10
+sweep_every_min = 15
+flap_cycles = 3                   # fire/resolve cycles that count as flapping
+flap_window_min = 10
+
+[budget]                          # per incident; going over = escalate
+max_read_calls = 12
+max_actions = 3
+max_llm_turns = 10
+max_wall_clock_min = 10
+max_usd = 0.50
+
+[actuator]
+timeout_s = 30
+
+[report]
+report_at = "07:00"               # box local time, morning report
+
+[spend]
+hard_limit_usd = 30.0             # whole build; owner note "agentware kos <USD>" overrides
