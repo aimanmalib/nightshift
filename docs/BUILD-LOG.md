@@ -19,3 +19,12 @@ One line per work session. Times are Malaysia time (UTC+8).
   (shop-web) 18 s, disk-cache -> disk_high 20 s, disk -> disk_high 77 s, leak -> memory_high 171 s; reset cleared
   every alert; each alert also reached Mailpit. `chaos cpu --for 8`: CPU 94 % then 7 % after the deadline; `--for
   900` refused. 38 unit tests green. ADR 0003. `down` left 0 containers.
+- 2026-11-29 14:15: P2 actuator. Typed reads (labelled service/path/pid; logs, runbooks and HTTP bodies marked
+  untrusted), 7 reversible actions with undo records, second policy layer (managed services, allowed and protected
+  paths, pid ownership, throttle range, rate limits counted from a write-ahead action log), leases (TTL 120 s),
+  HALT kills the running op's process group (`cancelled`), resume only from the box (`actuator.cli resume`).
+  31 new actuator unit tests (69 unit total). E2E `tests/e2e/test_actuator_live.py` 5 passed in 79 s on the live
+  box: crash -> rollback to v1 -> /health 200 -> undo; disk-cache trap refused, thumbs quarantined (/srv/data down
+  more than 30 points) -> undo; cpu-cron pause_job -> STOPPED -> undo RUNNING; HALT -> 423, box resume -> lease 200.
+  Live `rotate_log shop-worker` after `chaos disk --for 12` freed 12.6 MB. First e2e run found that a FATAL
+  restart prints `ERROR (not running)` then `started`: fixed with a regression test. ADR 0004.

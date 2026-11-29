@@ -99,6 +99,38 @@ def write_state(cfg: dict, watch: Watch, sample: dict, history: list[dict]) -> N
     os.replace(tmp, folder / "state.json")
 
 
+def current_config_versions(cfg: dict) -> dict[str, int]:
+    """{service: n} for each versioned config, read from where its symlink points (versions/<prefix><n>.toml)."""
+    out = {}
+    for svc, spec in cfg.get("service_configs", {}).items():
+        try:
+            name = Path(os.readlink(Path(cfg["paths"]["shop_etc"]) / spec["link"])).name
+        except OSError:
+            continue
+        digits = name.removeprefix(spec["prefix"]).removesuffix(".toml")
+        if name.startswith(spec["prefix"]) and digits.isdigit():
+            out[svc] = int(digits)
+    return out
+
+
+def note_healthy(cfg: dict, sample: dict) -> dict[str, list[int]]:
+    """Remember config versions seen passing /health; the actuator only rolls back to one of these (PRD 4.3)."""
+    path = Path(cfg["paths"]["state_dir"]) / "healthy_versions.json"
+    try:
+        seen = json.loads(path.read_text())
+    except (OSError, ValueError):
+        seen = {}
+    if sample.get("web_health_ok"):
+        for svc, version in current_config_versions(cfg).items():
+            if version not in seen.setdefault(svc, []):
+                seen[svc] = sorted([*seen[svc], version])
+                path.parent.mkdir(parents=True, exist_ok=True)
+                tmp = path.with_suffix(".tmp")
+                tmp.write_text(json.dumps(seen))
+                os.replace(tmp, path)
+    return seen
+
+
 def main() -> int:
     cfg = settings.load()
     sampler, watch, history = Sampler(cfg), Watch(cfg), []
@@ -114,6 +146,7 @@ def main() -> int:
                 history.append({**alert, "delivered": sent})
                 print(f"watchdog: {alert['status']} {alert['alert_id']} delivered={sent}", flush=True)
             write_state(cfg, watch, sample, history)
+            note_healthy(cfg, sample)
         except Exception as exc:  # noqa: BLE001 (the watchdog must keep watching)
             print(f"watchdog: sample failed: {exc!r}", flush=True)
         time.sleep(max(0.0, every - (time.monotonic() - started)))

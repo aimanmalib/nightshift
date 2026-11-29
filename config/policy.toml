@@ -33,3 +33,20 @@ service = "shop-worker"
 deny_ops = ["restart_service"]
 start = "01:00"
 end = "01:30"
+
+[lease]                           # kill switch (PRD 4.8): an action needs a live lease; no heartbeat = lease expires
+ttl_s = 120
+
+[night]
+window_h = 12                     # "actions per night" counts actions inside this rolling window
+
+[reads]                           # schema limits of the actuator read operations (PRD 4.3)
+tail_max_lines = 200
+disk_max_depth = 2
+disk_max_entries = 40
+http_timeout_s = 2
+http_body_max_chars = 400
+
+[ops]
+timeout_s = 120                   # an action subprocess that runs longer is killed and reported failed
+slow_noop_max_s = 120             # test-only op, exists only with NIGHTSHIFT_TEST_OPS=1

@@ -1,19 +1,74 @@
-"""Actuator HTTP API. This slice: health and an authenticated identity probe. Typed operations arrive in P2."""
+"""Actuator HTTP API (PRD 4.3, 4.8): typed read operations, reversible actions behind a lease, undo, HALT.
+
+There is no route that resumes after a HALT: only the box CLI (root inside the box) can do that.
+"""
 
 from __future__ import annotations
 
+import secrets
+import time
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Body, Depends, FastAPI, Header, HTTPException
+from pydantic import ValidationError
 
+from actuator import config, guard, ops, reads, runner
 from actuator.auth import configured_token, token_ok
+from actuator.state import State
 
 app = FastAPI(title="nightshift-actuator", docs_url=None, redoc_url=None, openapi_url=None)
+
+
+class Runtime:
+    def __init__(self, settings: config.Settings):
+        self.settings = settings
+        self.state = State(settings.state_dir, float(settings.policy["lease"]["ttl_s"]))
+
+    def ctx(self, action_id: str) -> dict:
+        stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime()) + "-" + action_id[-6:]
+        return {"paths": self.settings.paths, "action_id": action_id, "stamp": stamp}
+
+
+_runtime: Runtime | None = None
+
+
+def configure(settings: config.Settings) -> Runtime:
+    global _runtime
+    _runtime = Runtime(settings)
+    return _runtime
+
+
+def runtime() -> Runtime:
+    return _runtime or configure(config.load())
 
 
 def require_token(authorization: Annotated[str | None, Header()] = None) -> None:
     if not token_ok(authorization, configured_token()):
         raise HTTPException(status_code=401, detail="missing or wrong actuator token")
+
+
+Auth = [Depends(require_token)]
+LeaseHeader = Annotated[str | None, Header(alias="X-Lease")]
+Args = Annotated[dict | None, Body()]
+
+
+def _parse(models: dict, op: str, args: dict | None):
+    model = models.get(op)
+    if model is None:
+        raise HTTPException(404, {"refused": True, "rule": "known_op", "reason": f"unknown operation {op!r}"})
+    try:
+        return model.model_validate(args or {})
+    except ValidationError as exc:
+        raise HTTPException(422, {"refused": True, "rule": "schema", "reason": exc.errors(include_url=False)}) from exc
+
+
+def _lease(rt: Runtime, lease_id: str | None):
+    if rt.state.halted():
+        raise HTTPException(423, {"refused": True, "rule": "halt", "reason": "the actuator is halted"})
+    lease = rt.state.valid(lease_id)
+    if lease is None:
+        raise HTTPException(403, {"refused": True, "rule": "lease", "reason": "no valid lease (missing or expired)"})
+    return lease
 
 
 @app.get("/health")
@@ -22,6 +77,99 @@ def health() -> dict:
     return {"ok": True, "service": "actuator", "token_configured": configured_token() is not None}
 
 
-@app.get("/whoami", dependencies=[Depends(require_token)])
+@app.get("/whoami", dependencies=Auth)
 def whoami() -> dict:
     return {"caller": "agent"}
+
+
+@app.get("/status", dependencies=Auth)
+def status() -> dict:
+    rt = runtime()
+    running = [{"action_id": r.action_id, "op": r.op, "started": r.started} for r in rt.state.running.values()]
+    return {"halted": rt.state.halted(), "leases": len(rt.state.leases), "running": running,
+            "test_ops": rt.settings.test_ops}
+
+
+@app.post("/lease", dependencies=Auth)
+def lease(incident: Annotated[str, Body(embed=True, min_length=1, max_length=128)]) -> dict:
+    rt = runtime()
+    granted = rt.state.grant(incident)
+    if granted is None:
+        raise HTTPException(423, {"refused": True, "rule": "halt",
+                                  "reason": "halted: no new leases until resumed in the box"})
+    return {"lease": granted.lease_id, "incident": incident, "expires_at": granted.expires_at, "ttl_s": rt.state.ttl_s}
+
+
+@app.post("/lease/renew", dependencies=Auth)
+def renew(x_lease: LeaseHeader = None) -> dict:
+    rt = runtime()
+    _lease(rt, x_lease)
+    renewed = rt.state.renew(x_lease)
+    return {"lease": renewed.lease_id, "expires_at": renewed.expires_at}
+
+
+@app.post("/halt", dependencies=Auth)
+def halt(reason: Annotated[str, Body(embed=True, max_length=200)] = "stop") -> dict:
+    rt = runtime()
+    cancelled = rt.state.halt(reason)
+    rt.state.record({"kind": "halt", "ts": time.time(), "reason": reason, "cancelled": cancelled})
+    return {"halted": True, "cancelled": cancelled}
+
+
+@app.post("/read/{op}", dependencies=Auth)
+def read(op: str, args: Args = None) -> dict:
+    rt = runtime()
+    parsed = _parse(ops.READ_ARGS, op, args)
+    refusal = ops.check_read(rt.settings, op, parsed)
+    if refusal:
+        raise HTTPException(403, refusal.as_dict())
+    try:
+        return reads.READS[op](rt.settings, **parsed.model_dump())
+    except LookupError as exc:
+        raise HTTPException(403, exc.args[0].as_dict()) from exc
+
+
+def _act(rt: Runtime, op: str, args: dict | None, lease_id: str | None) -> dict:
+    lease = _lease(rt, lease_id)
+    if op == "slow_noop" and not rt.settings.test_ops:
+        raise HTTPException(404, {"refused": True, "rule": "known_op", "reason": "slow_noop exists only in test mode"})
+    parsed = _parse(ops.ACTION_ARGS, op, args)
+    kwargs, target, labels, refusal = ops.check_action(rt.settings, op, parsed)
+    refusal = refusal or guard.rate(
+        rt.settings, rt.state.history(), op, target, lease.lease_id)
+    if refusal:
+        rt.state.record({"kind": "refused", "ts": time.time(), "op": op, "target": target, **refusal.as_dict()})
+        raise HTTPException(403, refusal.as_dict())
+    action_id = "act-" + secrets.token_hex(6)
+    rt.state.record({"kind": "action", "action_id": action_id, "op": op, "args": kwargs, "target": target,
+                     "lease": lease.lease_id, "incident": lease.incident, "ts": time.time()})
+    timeout = float(rt.settings.policy["ops"]["timeout_s"])
+    out = runner.run(rt.state, action_id, "effect", op, kwargs, rt.ctx(action_id), timeout)
+    rt.state.record({"kind": "result", "action_id": action_id, "ts": time.time(), **out})
+    return {"action_id": action_id, "op": op, "labels": labels, **out}
+
+
+@app.post("/act/{op}", dependencies=Auth)
+def act(op: str, args: Args = None, x_lease: LeaseHeader = None) -> dict:
+    return _act(runtime(), op, args, x_lease)
+
+
+def undo_action(rt: Runtime, action_id: str, by: str) -> dict:
+    """Run the undo record of one action. Used by POST /undo (with a lease) and by the box CLI (stop --undo)."""
+    done = rt.state.outcome(action_id)
+    if done is None or done.get("status") != "done" or not done.get("undo"):
+        return {"action_id": action_id, "status": "failed", "error": "no completed action with an undo record"}
+    if rt.state.undone(action_id):
+        return {"action_id": action_id, "status": "done", "result": "already undone"}
+    rec = done["undo"]
+    out = runner.run(rt.state, action_id + "-undo", "undo", rec["op"], rec["args"], rt.ctx(action_id + "u"),
+                     float(rt.settings.policy["ops"]["timeout_s"]))
+    rt.state.record({"kind": "undo", "undo_of": action_id, "by": by, "ts": time.time(), "op": rec["op"], **out})
+    return {"action_id": action_id, "undo_op": rec["op"], **out}
+
+
+@app.post("/undo", dependencies=Auth)
+def undo(action_id: Annotated[str, Body(embed=True, max_length=64)], x_lease: LeaseHeader = None) -> dict:
+    rt = runtime()
+    _lease(rt, x_lease)
+    return undo_action(rt, action_id, by="agent")

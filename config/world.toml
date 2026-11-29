@@ -10,7 +10,17 @@ state_dir = "/run/watchdog"
 shop_etc = "/etc/shop"
 runbooks_dir = "/srv/runbooks"
 supervisor_conf = "/etc/supervisor/supervisord.conf"
+actuator_state = "/run/actuator"     # halt flag, action log, slow_noop markers
 mounts = ["/srv/data", "/var/log/shop", "/quarantine"]   # disk_high is checked on each of these
+
+[service_logs]                    # log files (in paths.log_dir) that belong to each service: tail_log + rotate_log
+"shop-web" = ["shop-web.log"]
+"shop-worker" = ["worker.log", "worker-debug.log", "shop-worker.out.log"]
+"reports-cron" = ["reports-cron.log"]
+
+[service_configs."shop-web"]      # config_versions + rollback_config: <shop_etc>/<link> -> versions/<prefix><n>.toml
+link = "web.toml"
+prefix = "web-"
 
 [shop_web]
 port = 8000
