@@ -1,0 +1,71 @@
+# Night Shift sandbox. Start it with ./nightshift up (it fills .env and picks free ports).
+# Service names carry the project prefix so they never collide with other stacks on a shared host.
+name: nightshift
+
+services:
+  nightshift-box:
+    build:
+      context: .
+      dockerfile: box/Dockerfile
+    image: nightshift-box:local
+    environment:
+      ACTUATOR_TOKEN: ${ACTUATOR_TOKEN:?run ./nightshift up, it generates ACTUATOR_TOKEN in .env}
+      SMTP_HOST: nightshift-mail
+      SMTP_PORT: "1025"
+    # Hard limits protect the host while chaos runs (PRD 4.2).
+    cpus: "1.0"
+    mem_limit: 1g
+    pids_limit: 256
+    tmpfs:
+      - /srv/data:size=128m
+      - /var/log/shop:size=64m
+      - /quarantine:size=128m
+    # The actuator (:7070) is reachable on the internal compose network only. No ports are published.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:7070/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  nightshift-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: nightshift-agent:local
+    environment:
+      ACTUATOR_URL: http://nightshift-box:7070
+      ACTUATOR_TOKEN: ${ACTUATOR_TOKEN:?run ./nightshift up, it generates ACTUATOR_TOKEN in .env}
+      MAILPIT_URL: http://nightshift-mail:8025
+      SMTP_HOST: nightshift-mail
+      SMTP_PORT: "1025"
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      NIGHTSHIFT_MODEL: ${NIGHTSHIFT_MODEL:-}
+      NIGHTSHIFT_LLM: ${NIGHTSHIFT_LLM:-}
+    ports:
+      - "127.0.0.1:${NIGHTSHIFT_PORT:-8080}:8080"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      nightshift-box:
+        condition: service_healthy
+      nightshift-mail:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  nightshift-mail:
+    # Mailpit: local SMTP sink + web UI. Mail never leaves the machine (PRD K10).
+    image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

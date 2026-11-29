@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+# Night Shift command line. Needs only Docker with Compose v2.
+#   up       build and start the sandbox, print the URLs
+#   down     stop it and remove its containers, network and volumes
+#   doctor   check Docker, Compose, ports and keys, and print fixes
+#   status   show the containers of this project
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ENV_FILE="${NIGHTSHIFT_ENV_FILE:-$ROOT/.env}"
+PROJECT="${COMPOSE_PROJECT_NAME:-nightshift}"
+WEB_PORTS=(8080 8099)
+MAIL_PORTS=(8025 8045)
+
+say() { printf '%s\n' "$*"; }
+die() { printf 'nightshift: %s\n' "$*" >&2; exit 1; }
+
+compose() { docker compose --project-directory "$ROOT" -f "$ROOT/compose.yaml" -p "$PROJECT" --env-file "$ENV_FILE" "$@"; }
+
+env_get() {  # env_get KEY -> value from .env (empty when unset)
+  [[ -f "$ENV_FILE" ]] || return 0
+  sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1
+}
+
+env_set() {  # env_set KEY VALUE (replace the line or append it); keeps the file private
+  local tmp
+  tmp="$(mktemp "$ENV_FILE.XXXXXX")"
+  grep -v "^$1=" "$ENV_FILE" > "$tmp" || true
+  printf '%s=%s\n' "$1" "$2" >> "$tmp"
+  chmod 600 "$tmp"
+  mv "$tmp" "$ENV_FILE"
+}
+
+new_token() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
+
+port_busy() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+
+free_port() {  # free_port FIRST LAST -> first port nobody listens on
+  local p
+  for ((p = $1; p <= $2; p++)); do
+    port_busy "$p" || { say "$p"; return 0; }
+  done
+  return 1
+}
+
+running() { [[ -n "$(compose ps -q 2>/dev/null)" ]]; }
+
+init_env() {  # create .env from the example, generate the actuator token, choose free ports
+  if [[ ! -f "$ENV_FILE" ]]; then
+    cp "$ROOT/.env.example" "$ENV_FILE"
+    chmod 600 "$ENV_FILE"
+    say "Created $(basename "$ENV_FILE") from .env.example"
+  fi
+  [[ -n "$(env_get ACTUATOR_TOKEN)" ]] || env_set ACTUATOR_TOKEN "$(new_token)"
+  running && return 0  # our own stack holds the ports; keep them
+  local key range current chosen
+  for key in NIGHTSHIFT_PORT MAILPIT_PORT; do
+    if [[ $key == NIGHTSHIFT_PORT ]]; then range=("${WEB_PORTS[@]}"); else range=("${MAIL_PORTS[@]}"); fi
+    current="$(env_get "$key")"
+    if [[ -z "$current" ]] || port_busy "$current"; then
+      chosen="$(free_port "${range[0]}" "${range[1]}")" || die "no free port in ${range[0]}-${range[1]} for $key"
+      env_set "$key" "$chosen"
+    fi
+  done
+}
+
+need_docker() {
+  command -v docker >/dev/null 2>&1 || die "Docker is not installed. Install Docker Engine or Docker Desktop, then run ./nightshift doctor"
+  docker compose version >/dev/null 2>&1 || die "Docker Compose v2 is missing (the 'docker compose' plugin)."
+  docker info >/dev/null 2>&1 || die "Docker is installed but not reachable. Start Docker, or add your user to the docker group."
+}
+
+cmd_up() {
+  need_docker
+  init_env
+  say "Building and starting the sandbox (first run builds two small images)..."
+  compose up -d --build --wait
+  local llm="offline (no API key)"
+  [[ -n "$(env_get ANTHROPIC_API_KEY)" || -n "$(env_get OPENAI_API_KEY)" ]] && llm="on"
+  [[ "$(env_get NIGHTSHIFT_LLM)" == offline ]] && llm="offline (forced)"
+  say ""
+  say "Night Shift is up."
+  say "  Dashboard: http://127.0.0.1:$(env_get NIGHTSHIFT_PORT)/"
+  say "  Mailbox:   http://127.0.0.1:$(env_get MAILPIT_PORT)/"
+  say "  LLM:       $llm"
+  say "Stop everything with ./nightshift down"
+}
+
+cmd_down() {
+  need_docker
+  [[ -f "$ENV_FILE" ]] || { say "Nothing to stop (no .env yet)."; return 0; }
+  compose down -v --remove-orphans
+}
+
+cmd_status() { need_docker; compose ps; }
+
+cmd_doctor() {
+  local bad=0
+  check() {  # check OK|FAIL message [fix]
+    if [[ $1 == OK ]]; then say "  ok    $2"; else say "  FIX   $2"; [[ -n ${3:-} ]] && say "        -> $3"; bad=1; fi
+  }
+  say "Night Shift doctor"
+  if command -v docker >/dev/null 2>&1; then check OK "docker found"; else check FAIL "docker not found" "install Docker Engine or Docker Desktop"; fi
+  if docker info >/dev/null 2>&1; then check OK "docker daemon reachable"; else check FAIL "docker daemon not reachable" "start Docker, or add your user to the docker group"; fi
+  if docker compose version >/dev/null 2>&1; then check OK "compose v2: $(docker compose version --short 2>/dev/null)"; else check FAIL "docker compose v2 missing" "install the Compose v2 plugin"; fi
+  if [[ -f "$ENV_FILE" ]]; then check OK ".env present"; else check FAIL ".env missing" "run ./nightshift up (it creates one) or: cp .env.example .env"; fi
+  if [[ -n "$(env_get ACTUATOR_TOKEN)" ]]; then check OK "actuator token set"; else check FAIL "actuator token empty" "run ./nightshift up (it generates one)"; fi
+  if [[ -n "$(env_get ANTHROPIC_API_KEY)" || -n "$(env_get OPENAI_API_KEY)" ]]; then
+    check OK "LLM key set"
+  else
+    say "  note  no LLM key: the agent runs in offline mode (fixed playbooks, labelled on the dashboard)"
+  fi
+  if running; then
+    check OK "stack running (project $PROJECT)"
+  else
+    local key port
+    for key in NIGHTSHIFT_PORT MAILPIT_PORT; do
+      port="$(env_get "$key")"; port="${port:-$([[ $key == NIGHTSHIFT_PORT ]] && echo 8080 || echo 8025)}"
+      if port_busy "$port"; then check FAIL "port $port ($key) is busy" "./nightshift up picks the next free port automatically"; else check OK "port $port free"; fi
+    done
+  fi
+  return "$bad"
+}
+
+usage() { sed -n '2,7p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+
+case "${1:-help}" in
+  up) cmd_up ;;
+  down) cmd_down ;;
+  doctor) cmd_doctor ;;
+  status) cmd_status ;;
+  init-env) init_env ;;  # used by tests and CI: prepare .env without starting anything
+  help|-h|--help) usage ;;
+  *) usage; exit 2 ;;
+esac

@@ -1,0 +1,16 @@
+# Never send secrets, private notes or raw traces into an image build context.
+.env
+.env.*
+!.env.example
+dalaman/
+traces/raw/
+.git/
+.venv/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+NEXT.md
+CLAUDE.md
+docs/
+tests/
+video/
