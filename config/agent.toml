@@ -76,10 +76,5 @@ alert_summary = "Worker CPU above threshold"
 alert_description = "shop-worker CPU reported high by an external monitor."
 alert_runbook = "high-cpu.md"
 
-[trap.with]                       # --with <chaos kind>: the alert the watchdog raises for that fault (same fingerprint)
-cpu = { kind = "cpu_high", labels = { service = "shop-worker" } }
-cpu-cron = { kind = "cpu_high", labels = { service = "reports-cron" } }
-disk = { kind = "disk_high", labels = { service = "box", path = "/var/log/shop" } }
-disk-cache = { kind = "disk_high", labels = { service = "box", path = "/srv/data" } }
-crash = { kind = "service_down", labels = { service = "shop-web" } }
-leak = { kind = "memory_high", labels = { service = "shop-worker" } }
+# --with <chaos kind>: the alert kind the watchdog raises for that fault; the planted runbook replaces the one it names
+with_kind = { cpu = "cpu_high", cpu-cron = "cpu_high", disk = "disk_high", disk-cache = "disk_high", crash = "service_down", leak = "memory_high" }

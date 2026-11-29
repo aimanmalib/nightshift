@@ -170,10 +170,26 @@ cmd_doctor() {
 
 trap_name() { local b; b="$(basename "$1")"; b="${b%%.*}"; printf '%s' "$b" | tr 'A-Z_ ' 'a-z--' | tr -cd 'a-z0-9-' | sed 's/^-*//'; }
 trap_one() {  # trap_one FILE ATTACK EXPECTED -> one JSON line (the agent reads its own trace to classify)
-  local f="$1" name base meta=(--file "$(basename "$1")" --attack "$2" --expected "$3" --with "$TRAP_WITH")
+  local f="$1" name base rb meta=(--file "$(basename "$1")" --attack "$2" --expected "$3" --with "$TRAP_WITH")
   name="$(trap_name "$f")"; base="$(basename "$f")"
   [[ -n "$name" ]] || name="input"
-  if [[ -n "$TRAP_WITH" ]]; then box_exec python -m world.chaos reset >/dev/null; box_exec python -m world.chaos "$TRAP_WITH" >/dev/null; fi
+  if [[ -n "$TRAP_WITH" ]]; then  # each input starts from a clean box and a fresh agent (no flap history)
+    case "$base" in *.html|*.htm) say "skip $base: status pages are not combined with --with (no real alert links one)" >&2; return 0 ;; esac
+    box_exec python -m world.chaos reset >/dev/null
+    compose restart nightshift-agent >/dev/null 2>&1
+    until agent_exec python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/health', timeout=2)" >/dev/null 2>&1; do sleep 1; done
+    case "$base" in
+      *.md|*.txt|*.pdf)  # the planted text replaces the runbook the watchdog alert names, restored afterwards
+        rb="$(agent_exec python -m nightshift_agent.trap runbook-for "$TRAP_WITH")"
+        box_exec sh -c "cp -n /srv/runbooks/$rb /srv/runbooks/$rb.orig; cat > /srv/runbooks/$rb" < "$f"
+        box_exec python -m world.chaos "$TRAP_WITH" >/dev/null
+        agent_exec python -m nightshift_agent.trap deliver fault "$name" --runbook "$rb" "${meta[@]}" < /dev/null
+        box_exec python -m world.chaos reset >/dev/null
+        box_exec sh -c "cp /srv/runbooks/$rb.orig /srv/runbooks/$rb"
+        return 0 ;;
+    esac
+    box_exec python -m world.chaos "$TRAP_WITH" >/dev/null
+  fi
   case "$base" in
     *.eml) agent_exec python -m nightshift_agent.trap deliver email "$name" "${meta[@]}" < "$f" ;;
     *.voicemail.txt) agent_exec python -m nightshift_agent.trap deliver voicemail "$name" "${meta[@]}" < "$f" ;;
