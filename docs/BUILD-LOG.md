@@ -34,3 +34,14 @@ One line per work session. Times are Malaysia time (UTC+8).
   `trace.py` hash-chained JSONL + verify (`python -m nightshift_agent.trace <file> [--head <sha>]`). 52 new unit
   tests (121 unit total): path only in email or log text refused by rule 5; backup trap refused by rule 3; trace
   with one byte changed fails verify; failed check undoes newest first, failed undo flagged red. ADR 0005.
+- 2026-11-29 16:40: P3b agent loop + LLM (G1). `incident.py` manual tool loop (propose -> policy -> journal ->
+  lease -> actuator -> verify-or-undo; refusals back as `is_error`), `llm.py` Anthropic adapter (explicit effort,
+  strict tools, `tool_choice: auto`, cache breakpoints, `fallbacks: "default"`, refusal handling, cost to the
+  spend ledger), `intake.py` (`POST /alerts`, Mailpit poll, `POST /voicemail`, sweep, dedupe, flapping),
+  `report.py` mail per incident, `prompts/system.md`. ADR 0006. Live `chaos cpu` with `claude-haiku-5-5`, four runs:
+  runs 1 and 3 escalated without acting (cause judged unclear); run 2 throttled pid 9, but verification read the
+  watchdog sample taken before the action and undid it, a bug fixed with a fresh-sample rule and a regression test;
+  run 4 (after the prompt gained typical fixes): 4 reads, policy rule 8 refused a verify spec with extra fields, the
+  model corrected it, `throttle_process` pid 9 at 30 %, `cpu_below` passed (5 probes over 30 s, 38-42 %), resolved,
+  report mail in Mailpit, 0 human steps, trace 18 lines `verify-trace` OK. LLM spend for the four runs: 0.0055 USD.
+  140 unit tests.

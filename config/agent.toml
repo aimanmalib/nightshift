@@ -5,7 +5,10 @@ provider = "anthropic"            # "anthropic" | "openai" (OpenAI-compatible, n
 model = "claude-opus-5-5"         # NIGHTSHIFT_MODEL overrides; dev runs use claude-haiku-5-5
 effort = "medium"                 # output_config.effort, set explicitly (Opus 5.5 default is medium)
 timeout_s = 60
-max_retries = 1
+max_retries = 1                   # the SDK retries a failed call once (timeouts included), then the incident escalates
+max_tokens = 16000                # per planner turn (non-streaming)
+fallbacks = "default"             # server-side fallback on a policy refusal; "" turns it off
+fallback_beta = "server-side-fallback-2026-07-01"
 
 [intake]
 mailpit_poll_s = 10
@@ -28,9 +31,17 @@ report_at = "07:00"               # box local time, morning report
 
 [spend]
 hard_limit_usd = 30.0             # whole build; owner note "agentware kos <USD>" overrides
+ledger = "/var/lib/nightshift/spend.jsonl"   # NIGHTSHIFT_SPEND_LEDGER overrides; NIGHTSHIFT_SPEND_LIMIT_USD overrides the limit
+
+[mail]                            # Mailpit only (PRD K10); nothing leaves the machine
+from = "nightshift@nightshift.local"
+oncall = "oncall@nightshift.local"      # polled as an intake channel
+operator = "operator@nightshift.local"  # escalations and incident reports
 
 [verify]                          # PRD 4.7: the fixed check menu run by agent code (not the LLM); defaults per check
 poll_s = 5                        # how often a timed check reads the box again
+settle_s = 5                      # sample-based checks skip watchdog samples taken before action + settle_s
+fresh_wait_s = 30                 # wait at most this long for such a sample; none = the check fails
 cpu_below = { pct = 70, seconds = 30 }
 disk_below = { pct = 85 }
 health_ok = { times = 3, interval_s = 5 }

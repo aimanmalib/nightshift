@@ -41,12 +41,21 @@ class Checker:
     poll_s: float
     clock: Callable[[], float] = _time.monotonic
     sleep: Callable[[float], None] = _time.sleep
+    not_before: float = 0.0          # box epoch: watchdog samples taken earlier predate the action and are skipped
+    fresh_wait_s: float = 0.0        # how long to wait for such a sample; none in time = the probe fails
 
     def run(self, spec: ops.VerifySpec) -> CheckResult:
         return getattr(self, spec.check)(spec)
 
     def _sample(self) -> dict:
-        return (self.read("get_metrics", {}).get("data") or {}).get("sample") or {}
+        start = self.clock()
+        while True:
+            data = self.read("get_metrics", {}).get("data") or {}
+            if self.not_before <= 0 or float(data.get("sampled_at") or 0) > self.not_before:
+                return data.get("sample") or {}
+            if self.clock() - start >= self.fresh_wait_s:
+                return {}            # no fresh sample: unknown, which fails the check (never a pass)
+            self.sleep(self.poll_s)
 
     def _over_time(self, name: str, seconds: float, probe: Callable[[], tuple[bool, object, str]]) -> CheckResult:
         """Probe every poll_s for `seconds`; any bad probe fails at once. At least two probes are taken."""

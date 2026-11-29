@@ -1,0 +1,101 @@
+"""Wires the agent together inside the container: one incident worker, the Mailpit poller and the sweep.
+Threads, not asyncio: the planner and the actuator client are blocking calls with their own timeouts.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import threading
+from collections import deque
+from pathlib import Path
+
+from nightshift_agent import mail, report, tools
+from nightshift_agent.actuator import Actuator, ActuatorError, ActuatorRefused
+from nightshift_agent.config import load_prices, read_toml
+from nightshift_agent.incident import Deps, Result, run_incident
+from nightshift_agent.intake import Intake
+from nightshift_agent.journal import Journal
+from nightshift_agent.llm import AnthropicPlanner, LLMError, Planner
+from nightshift_agent.spend import Ledger
+
+log = logging.getLogger("nightshift")
+PROMPTS = Path(__file__).resolve().parent.parent / "prompts"
+
+
+def llm_mode(agent_cfg: dict) -> str:
+    """`offline` when forced or when there is no key; otherwise the configured provider."""
+    if os.environ.get("NIGHTSHIFT_LLM", "").strip().lower() == "offline":
+        return "offline"
+    provider = agent_cfg["llm"]["provider"]
+    key_env = "OPENAI_API_KEY" if provider == "openai" else "ANTHROPIC_API_KEY"
+    return provider if os.environ.get(key_env) else "offline"
+
+
+def build_planner(agent_cfg: dict, test_ops: bool) -> Planner | None:
+    if llm_mode(agent_cfg) != "anthropic":
+        return None    # the OpenAI-compatible adapter and the no-LLM playbook are separate slices
+    system = (PROMPTS / "system.md").read_text()
+    try:
+        return AnthropicPlanner(agent_cfg["llm"], load_prices(), Ledger.from_config(agent_cfg), system,
+                                tools.definitions(test_ops))
+    except LLMError as exc:
+        log.warning("planner unavailable: %s", exc)
+        return None
+
+
+class Runtime:
+    def __init__(self) -> None:
+        self.cfg = read_toml("agent")
+        self.test_ops = os.environ.get("NIGHTSHIFT_TEST_OPS") == "1"
+        self.actuator = Actuator.from_env(self.cfg)
+        self.intake = Intake(self.cfg["intake"])
+        self.deps = Deps(
+            agent_cfg=self.cfg, policy=read_toml("policy"), planner=build_planner(self.cfg, self.test_ops),
+            actuator=self.actuator,
+            journal=Journal(os.environ.get("NIGHTSHIFT_JOURNAL") or self.cfg["journal"]["path"]),
+            trace_dir=os.environ.get("NIGHTSHIFT_TRACE_DIR") or self.cfg["trace"]["dir"], test_ops=self.test_ops)
+        self.inbox = mail.Inbox(os.environ.get("MAILPIT_URL", "http://nightshift-mail:8025"),
+                                self.cfg["mail"]["oncall"])
+        self.results: deque[Result] = deque(maxlen=100)
+        self.current: str = ""
+        self.stopping = threading.Event()
+
+    def start(self) -> None:
+        self.inbox.mark_all_seen()
+        for target in (self._work, self._poll_mail, self._sweep):
+            threading.Thread(target=target, daemon=True, name=target.__name__).start()
+
+    def _work(self) -> None:
+        while not self.stopping.is_set():
+            job = self.intake.next_job(1.0)
+            if job is None:
+                continue
+            self.current = job.incident_id
+            try:
+                res = run_incident(job, self.deps)
+            except Exception:   # noqa: BLE001 (one broken incident must not stop the worker)
+                log.exception("incident %s crashed", job.incident_id)
+                res = Result(job.incident_id, job.kind, "escalated", "the agent crashed while handling this incident")
+            self.current = ""
+            self.results.append(res)
+            url = f"http://127.0.0.1:{os.environ.get('NIGHTSHIFT_PORT', '8080')}/"
+            sent = mail.send(self.cfg["mail"], self.cfg["mail"]["operator"], report.subject(res),
+                             report.body(res, url))
+            log.info("incident %s %s (mail %s): %s", res.incident_id, res.status, "sent" if sent else "failed",
+                     res.reason)
+
+    def _poll_mail(self) -> None:
+        every = float(self.cfg["intake"]["mailpit_poll_s"])
+        while not self.stopping.wait(every):
+            for msg in self.inbox.poll():
+                self.intake.mail(msg)
+
+    def _sweep(self) -> None:
+        every = float(self.cfg["intake"]["sweep_every_min"]) * 60
+        while not self.stopping.wait(every):
+            try:
+                data = self.actuator.read("get_metrics", {}).get("data") or {}
+            except (ActuatorError, ActuatorRefused):
+                continue
+            self.intake.sweep(list(data.get("active_alerts") or []))

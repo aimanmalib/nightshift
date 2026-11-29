@@ -13,8 +13,11 @@ RUN pip install --no-cache-dir "uv==${UV_VERSION}" \
 
 COPY config/ /opt/app/config/
 COPY nightshift_agent/ /opt/app/nightshift_agent/
+COPY prompts/ /opt/app/prompts/
 
-RUN useradd --system --uid 10001 --home-dir /opt/app nightshift
+# Journal, traces and the spend ledger live in the container's own state dir (never on the host).
+RUN useradd --system --uid 10001 --home-dir /opt/app nightshift \
+ && mkdir -p /var/lib/nightshift && chown nightshift /var/lib/nightshift
 USER nightshift
 EXPOSE 8080
 CMD ["uvicorn", "nightshift_agent.server:app", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
