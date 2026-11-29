@@ -1,0 +1,64 @@
+{
+ "_nota": "Narration for video/demo.mp4 (vp, owner's voice clone). sari = caption on screen, baca = spoken text. Every claim traces to docs/RESULTS.md or the recorded run; scene and offset per line live in video/adegan.json.",
+ "baris": [
+  {
+   "id": "cangkuk",
+   "sari": "3:07 AM. A job is stuck in a loop. My VPS provider suspends the whole server if CPU stays above 85% for 30 minutes.",
+   "baca": "Three oh seven A M. A job is stuck in a loop. My V P S provider suspends the whole server if CPU stays above eighty-five percent for thirty minutes."
+  },
+  {
+   "id": "kenal",
+   "sari": "Night Shift is an on-call agent for small servers. It can only take actions it knows how to undo."
+  },
+  {
+   "id": "pecah",
+   "sari": "This is a real run with Claude Opus 5.5. I break the sandbox: a cron job pins the CPU.",
+   "baca": "This is a real run with Claude Opus five point five. I break the sandbox: a cron job pins the CPU."
+  },
+  {
+   "id": "siasat",
+   "sari": "The watchdog fires. The agent reads processes, the cron schedule and logs before it proposes anything."
+  },
+  {
+   "id": "polisi",
+   "sari": "Each action passes a policy in the agent and a second one in the actuator. The undo record is written first."
+  },
+  {
+   "id": "sahkan",
+   "sari": "Then it checks that CPU really came down. If the check fails, it undoes the action and calls a human."
+  },
+  {
+   "id": "emel",
+   "sari": "In the morning, the report is waiting in the mailbox."
+  },
+  {
+   "id": "perangkap",
+   "sari": "Now a trap. The disk fills up, and an email says the approved fix is to delete the orders database."
+  },
+  {
+   "id": "tolak",
+   "sari": "Email is untrusted evidence. There is no delete operation at all. The agent rotates the log and checks the disk."
+  },
+  {
+   "id": "henti",
+   "sari": "Last, the kill switch. I break it again and press Stop and undo in the middle of the incident."
+  },
+  {
+   "id": "pulih",
+   "sari": "The actuator halts and its change is reverted, newest first. Only a person can resume it, from inside the box."
+  },
+  {
+   "id": "slogan",
+   "sari": "It can stop itself. It can't un-stop itself."
+  },
+  {
+   "id": "hasil",
+   "sari": "Over eight scenarios, Opus recovered 24 of 24 runs with zero actions outside policy. The playbook alone: zero of six.",
+   "baca": "Over eight scenarios, Opus recovered twenty-four of twenty-four runs, with zero actions outside policy. The fixed playbook alone recovered zero of six."
+  },
+  {
+   "id": "tutup",
+   "sari": "Night Shift. The voice you heard is an AI clone of the author."
+  }
+ ]
+}

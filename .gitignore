@@ -12,3 +12,9 @@ __pycache__/
 .ruff_cache/
 .env.*
 !.env.example
+# demo video: raw footage, cut, evidence frames and audio dumps are rebuilt by video/rakam.py + video/sunting.py
+video/work/rakam/
+video/work/rakam.log
+video/work/bukti/
+video/work/akhir-audio.mp3
+video/work/suara/*.mp3

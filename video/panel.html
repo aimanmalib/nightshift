@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>Night Shift command panel</title>
+<link rel="stylesheet" href="kad.css">
+<style>
+  body { padding: 96px 160px; }
+  .mark { position: static; margin-bottom: 56px; }
+  pre { font: 400 34px/1.5 var(--mono); color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+  pre .cmd { color: var(--text); font-weight: 600; }
+  pre .cmd::before { content: "$ "; color: var(--accent); }
+</style>
+</head>
+<body>
+<!-- video/rakam.py appends each command it really runs and that command's real output; nothing is typed by hand. -->
+<div class="mark"><img src="../brand/logo.svg" alt="">Night Shift <span style="color:var(--muted);font-weight:500">terminal</span></div>
+<pre id="out"></pre>
+<script>
+  window.cmd = (c) => { const s = document.createElement("span"); s.className = "cmd"; s.textContent = c + "\n"; document.getElementById("out").append(s); };
+  window.out = (t) => document.getElementById("out").append(document.createTextNode(t + "\n"));
+</script>
+</body>
+</html>

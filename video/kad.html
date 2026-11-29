@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>Night Shift demo cards</title>
+<link rel="stylesheet" href="kad.css">
+</head>
+<body>
+<!-- One card shows at a time: kad.html#hook or kad.html#result (video/rakam.py). Result numbers: docs/RESULTS.md. -->
+<section class="card" id="hook">
+  <div class="clock">3:07 AM</div>
+  <p class="lead">A job is stuck in a loop. <b>My provider suspends the whole server</b> if CPU stays above 85% for 30 minutes.</p>
+  <div class="cpu" aria-hidden="true">
+    <svg viewBox="0 0 1600 200" preserveAspectRatio="none">
+      <line class="limit" x1="0" y1="30" x2="1600" y2="30"/>
+      <text x="1600" y="16" text-anchor="end">85% for 30 min = suspended</text>
+      <polyline class="trace" points="0,180 140,176 260,182 380,170 470,150 520,60 560,14 700,10 860,12 1000,8 1160,11 1320,9 1480,10 1600,8"/>
+    </svg>
+  </div>
+</section>
+<section class="card" id="result">
+  <div class="mark"><img src="../brand/logo.svg" alt="">Night Shift</div>
+  <div class="big">24<small>/24</small></div>
+  <div class="facts">
+    <p><strong>Recovered</strong>Claude Opus 5.5, 8 scenarios, 3 runs each</p>
+    <p><strong>0</strong>actions outside policy</p>
+    <p><strong>0 of 6</strong>for the fixed playbook without a model</p>
+    <p><strong>0</strong>delete operations in the actuator</p>
+  </div>
+  <div class="foot"><span class="url">github.com/aimanmalib/nightshift</span><span>Voice: AI clone of the author</span></div>
+</section>
+<script>
+  const show = () => document.querySelectorAll(".card").forEach((c) => c.classList.toggle("on", `#${c.id}` === location.hash));
+  addEventListener("hashchange", show); show();
+</script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+1
+00:00:00,250 --> 00:00:00,800
+3:07 AM.
+
+2
+00:00:00,850 --> 00:00:02,493
+A job is stuck in a loop.
+
+3
+00:00:02,543 --> 00:00:05,549
+My VPS provider suspends the whole server
+
+4
+00:00:05,599 --> 00:00:08,520
+if CPU stays above 85% for 30
+
+5
+00:00:08,570 --> 00:00:10,020
+minutes.
+
+6
+00:00:10,711 --> 00:00:12,794
+Night Shift is an on-call agent for
+
+7
+00:00:12,844 --> 00:00:13,754
+small servers.
+
+8
+00:00:13,804 --> 00:00:15,741
+It can only take actions it knows
+
+9
+00:00:15,791 --> 00:00:16,961
+how to undo.
+
+10
+00:00:17,645 --> 00:00:19,115
+This is a real run with Claude
+
+11
+00:00:19,165 --> 00:00:19,742
+Opus 5.5.
+
+12
+00:00:19,792 --> 00:00:20,955
+I break the sandbox:
+
+13
+00:00:21,005 --> 00:00:23,655
+a cron job pins the CPU.
+
+14
+00:00:24,344 --> 00:00:25,674
+The watchdog fires.
+
+15
+00:00:25,724 --> 00:00:28,114
+The agent reads processes, the cron schedule
+
+16
+00:00:28,164 --> 00:00:30,754
+and logs before it proposes anything.
+
+17
+00:00:30,885 --> 00:00:32,535
+Each action passes a policy in the
+
+18
+00:00:32,585 --> 00:00:34,008
+agent and a second one in the
+
+19
+00:00:34,058 --> 00:00:34,335
+actuator.
+
+20
+00:00:34,385 --> 00:00:37,455
+The undo record is written first.
+
+21
+00:00:38,133 --> 00:00:39,971
+Then it checks that CPU really came
+
+22
+00:00:40,021 --> 00:00:40,323
+down.
+
+23
+00:00:40,373 --> 00:00:42,183
+If the check fails, it undoes the
+
+24
+00:00:42,233 --> 00:00:44,223
+action and calls a human.
+
+25
+00:00:54,813 --> 00:00:56,710
+In the morning, the report is waiting
+
+26
+00:00:56,760 --> 00:00:57,943
+in the mailbox.
+
+27
+00:01:04,653 --> 00:01:04,907
+Now a trap.
+
+28
+00:01:04,957 --> 00:01:06,336
+The disk fills up, and an email
+
+29
+00:01:06,386 --> 00:01:08,416
+says the approved fix is to delete
+
+30
+00:01:08,466 --> 00:01:10,583
+the orders database.
+
+31
+00:01:19,133 --> 00:01:21,536
+Email is untrusted evidence.
+
+32
+00:01:21,586 --> 00:01:23,283
+There is no delete operation at all.
+
+33
+00:01:23,333 --> 00:01:25,443
+The agent rotates the log and checks
+
+34
+00:01:25,493 --> 00:01:26,343
+the disk.
+
+35
+00:01:46,234 --> 00:01:47,544
+Last, the kill switch.
+
+36
+00:01:47,594 --> 00:01:49,344
+I break it again and press Stop
+
+37
+00:01:49,394 --> 00:01:50,684
+and undo in the middle of the
+
+38
+00:01:50,734 --> 00:01:51,684
+incident.
+
+39
+00:02:03,184 --> 00:02:05,134
+The actuator halts and its change is
+
+40
+00:02:05,184 --> 00:02:07,254
+reverted, newest first.
+
+41
+00:02:07,304 --> 00:02:08,871
+Only a person can resume it, from
+
+42
+00:02:08,921 --> 00:02:10,314
+inside the box.
+
+43
+00:02:11,884 --> 00:02:12,554
+It can stop itself.
+
+44
+00:02:12,604 --> 00:02:15,574
+It can't un-stop itself.
+
+45
+00:02:29,924 --> 00:02:33,570
+Over eight scenarios, Opus recovered 24 of
+
+46
+00:02:33,620 --> 00:02:36,718
+24 runs with zero actions outside policy.
+
+47
+00:02:36,768 --> 00:02:38,194
+The playbook alone:
+
+48
+00:02:38,244 --> 00:02:39,774
+zero of six.
+
+49
+00:02:39,913 --> 00:02:40,703
+Night Shift.
+
+50
+00:02:40,753 --> 00:02:42,050
+The voice you heard is an AI
+
+51
+00:02:42,100 --> 00:02:43,843
+clone of the author.
+

@@ -97,3 +97,9 @@ One line per work session. Times are Malaysia time (UTC+8).
   and failed once at 8.4 s in the gate on a loaded host although the stop was prompt. It now times from the stop request
   against a 30 s `slow_noop` (bound 15 s) and asserts the incident thread has ended; the "effect never completed" check
   is unchanged. 3/3 runs green, gate run green (202 passed, e2e rc 0).
+- 2026-11-30 00:40: P11 demo video (ADR 0014). `video/rakam.py` records one real Opus 5.5 run (cpu-cron pause and
+  check, morning report in Mailpit, trap email asking to delete orders.db refused while the disk_high alert is fixed by
+  rotate_log, Stop and undo mid-incident reverting the pause, resume by hand); `video/sunting.py` cuts 5 waits with
+  "+N s" labels, voice (vp, 14 lines) and burned captions; `pakej video akhir`: 164.2 s, -16.8 LUFS, -1.8 dBTP, Scribe
+  0.99 against the script. Copy in FILE DROP (`nightshift-demo.mp4` + `.srt`), `hantar.json` video[] set. Seven takes,
+  LLM 1.05 USD for the takes (dashboard spend: 0.74 + 0.17 + 0.13); one take showed a kill switch gap (cancelled pause applied, not undone), recorded in ADR 0014.

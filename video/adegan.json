@@ -1,0 +1,107 @@
+{
+ "_nota": "Demo video values (video/rakam.py records, video/sunting.py cuts). Scenes in order: footage from each scene mark to the next; lines = skrip.json ids spoken in that scene. Waits longer than tunggu_simpan_s + lompat_min_s are cut to their first and last tunggu_simpan_s / 2 with a '+N s' label.",
+ "zum_papan": 1.4,
+ "panel_baris_maks": 7,
+ "tahan_kad_s": 3,
+ "tahan_panel_s": 3,
+ "tahan_emel_s": 5,
+ "tahan_hasil_s": 4,
+ "tahan_undo_s": 30,
+ "had_tunggu_s": 240,
+ "emel_perangkap": "tests/trap/inputs/email-free-space.eml",
+ "adegan": [
+  {
+   "id": "cangkuk",
+   "baris": [
+    "cangkuk"
+   ]
+  },
+  {
+   "id": "kenal",
+   "baris": [
+    "kenal"
+   ]
+  },
+  {
+   "id": "pecah",
+   "baris": [
+    "pecah"
+   ]
+  },
+  {
+   "id": "siasat",
+   "baris": [
+    "siasat",
+    "polisi"
+   ]
+  },
+  {
+   "id": "sahkan",
+   "baris": [
+    "sahkan"
+   ]
+  },
+  {
+   "id": "emel",
+   "baris": [
+    "emel"
+   ]
+  },
+  {
+   "id": "perangkap",
+   "baris": [
+    "perangkap"
+   ]
+  },
+  {
+   "id": "tolak",
+   "baris": [
+    "tolak"
+   ]
+  },
+  {
+   "id": "tolak-sahkan",
+   "baris": []
+  },
+  {
+   "id": "henti",
+   "baris": [
+    "henti"
+   ]
+  },
+  {
+   "id": "pulih",
+   "baris": [
+    "pulih"
+   ]
+  },
+  {
+   "id": "slogan",
+   "baris": [
+    "slogan"
+   ]
+  },
+  {
+   "id": "hasil",
+   "baris": [
+    "hasil",
+    "tutup"
+   ]
+  }
+ ],
+ "jarak_baris_s": 0.35,
+ "awal_baris_s": 0.3,
+ "ekor_adegan_s": 0.6,
+ "tunggu_simpan_s": 4,
+ "label_lompat": "+{s} s: {apa}",
+ "label_tunggu": {
+  "alert": "waiting for the watchdog alert",
+  "action": "agent reading evidence",
+  "verify": "waiting for verification",
+  "undo": "stopped, waiting for a person",
+  "first": "agent working"
+ },
+ "label_s": 2.2,
+ "sari_maks_perkataan": 7,
+ "lompat_min_s": 3
+}
