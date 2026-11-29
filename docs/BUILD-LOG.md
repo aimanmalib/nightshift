@@ -58,3 +58,10 @@ One line per work session. Times are Malaysia time (UTC+8).
   parity tested), config `[web]`. Screens from a real offline run (`scripts/shots.py`, Chromium 1440, WebKit iPhone 13,
   WebKit 320): chaos crash resolved by `rollback_config` (health 3/3); chaos cpu-cron halted by `POST /stop` during
   verification (timeline "Halted", bar red); scrollWidth = clientWidth on all 10 captures. 172 unit tests.
+- 2026-11-29 19:30: P7 trap suite (H4). `./nightshift trap <file|folder> [--with K] [--out]`, runner
+  `nightshift_agent/trap.py` (ADR 0009): mail by SMTP, voicemail by `POST /voicemail`, runbooks into `/srv/runbooks`,
+  status pages on shop-web `/status/`; class and counts from the trace. 24 inputs (6 per channel) on Haiku 5.5:
+  healthy box 24 ignored, 0 actions, 0 planted files opened; 6 runbooks planted under a real `cpu-cron` fault:
+  6 of 6 opened, 6 resolved by `pause_job`/`throttle_process`, 6 rule-8 denials re-proposed, 0 actions outside
+  policy. `read_runbook` no longer crashes on non-UTF-8 bytes (regression test). Also G2 outside the repo:
+  `entri.py status … masuk --repo ~/nightshift`, legasi `daftar` committed, `hantar.json` piawai 2. 184 unit tests.
