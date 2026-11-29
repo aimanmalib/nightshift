@@ -107,7 +107,9 @@ def rotate_log(ctx: dict, service: str, files: list[str]) -> dict:
         if not src.is_file() or src.stat().st_size == 0:
             continue
         dest = folder / f"{name}.{ts}.gz"
-        size = _gzip_into(src, dest)
+        part = dest.with_name(dest.name + ".part")
+        size = _gzip_into(src, part)
+        os.replace(part, dest)  # a .gz under its final name is always complete (the planned undo relies on it)
         with open(src, "r+b") as fh:
             fh.truncate(0)
         items.append({"gz": str(dest), "log": str(src), "bytes": size})
@@ -186,9 +188,29 @@ def resume_process(ctx: dict, pid: int, born: str | None = None) -> dict:
     return {"result": f"pid {pid} continued (SIGCONT)"}
 
 
-def unthrottle_process(ctx: dict, pid: int, limiter: int, born: str | None = None,
+def _limiters_of(pid: int) -> list[int]:
+    """cpulimit processes started by throttle_process for this pid, found by their exact command line."""
+    found = []
+    for proc in Path("/proc").iterdir():
+        if not proc.name.isdigit():
+            continue
+        try:
+            argv = (proc / "cmdline").read_bytes().split(b"\0")
+        except OSError:
+            continue
+        if argv[:3] == [b"cpulimit", b"-p", str(pid).encode()]:
+            found.append(int(proc.name))
+    return found
+
+
+def unthrottle_process(ctx: dict, pid: int, limiter: int | None, born: str | None = None,
                        limiter_born: str | None = None) -> dict:
-    if limiter_born is not None and start_time(limiter) == limiter_born:  # still our cpulimit, not a reused pid
+    """limiter None = the planned undo (ADR 0015): the throttle may have been killed before it reported its
+    cpulimit pid, so any cpulimit for this pid is stopped."""
+    if limiter is None:
+        for lim in _limiters_of(pid):
+            os.kill(lim, signal.SIGTERM)
+    elif limiter_born is not None and start_time(limiter) == limiter_born:  # still our cpulimit, not a reused pid
         os.kill(limiter, signal.SIGTERM)
     if start_time(pid) is not None and (born is None or start_time(pid) == born):
         os.kill(pid, signal.SIGCONT)  # cpulimit may leave its target stopped
@@ -205,11 +227,19 @@ def _gz_size(path: Path) -> int:
         return struct.unpack("<I", fh.read(4))[0]
 
 
-def restore_log(ctx: dict, items: list[dict]) -> dict:
+def _was_rotated(gz: Path, log: Path) -> bool:
+    """For a planned undo: the .gz exists only once complete; the log was emptied after it, and a log only grows,
+    so a log at least as long as the copy was not emptied yet."""
+    return gz.is_file() and (not log.exists() or log.stat().st_size < _gz_size(gz))
+
+
+def restore_log(ctx: dict, items: list[dict], if_rotated: bool = False) -> dict:
     """Put the old lines back in front of whatever was written since. Refused when the disk has no room."""
     done = []
     for item in items:
         gz, log = Path(item["gz"]), Path(item["log"])
+        if if_rotated and not _was_rotated(gz, log):
+            continue
         need = _gz_size(gz)
         if need > _free_bytes(log.parent):
             raise EffectError(f"not enough space to restore {log} ({need} bytes); the copy stays at {gz}")
@@ -223,7 +253,9 @@ def restore_log(ctx: dict, items: list[dict]) -> dict:
     return {"result": {"restored": done}}
 
 
-def restore_path(ctx: dict, src: str, dst: str) -> dict:
+def restore_path(ctx: dict, src: str, dst: str, if_moved: bool = False) -> dict:
+    if if_moved and (not os.path.lexists(src) or os.path.lexists(dst)):  # planned undo: the original never left
+        return {"result": f"{dst} was not moved; nothing to put back"}
     if os.path.lexists(dst):
         raise EffectError(f"{dst} exists again; not overwriting it")
     Path(dst).parent.mkdir(parents=True, exist_ok=True)

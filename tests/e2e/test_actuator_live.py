@@ -122,3 +122,25 @@ def test_halt_revokes_and_only_the_box_resumes():
     assert call("POST", "/lease", {"incident": "again"})[0] == 423
     box("python", "-m", "actuator.cli", "resume", "--by", "e2e")
     assert call("POST", "/lease", {"incident": "again"})[0] == 200
+
+
+PLANNED_UNTHROTTLE = """
+import json, subprocess, time
+from actuator import effects, plans
+target = subprocess.Popen(["sleep", "120"])
+planned = plans.plan({"paths": {}, "stamp": "s"}, "throttle_process", {"pid": target.pid, "pct": 20})
+effects.throttle_process({}, target.pid, 20)
+time.sleep(1)
+before = effects._limiters_of(target.pid)
+effects.unthrottle_process({}, **planned["args"])
+time.sleep(1)
+print(json.dumps({"before": before, "after": effects._limiters_of(target.pid), "op": planned["op"]}))
+target.kill()
+"""
+
+
+def test_planned_unthrottle_finds_the_real_cpulimit_by_its_command_line():
+    """ADR 0015: a throttle killed before it reported its cpulimit pid is undone by finding cpulimit in /proc."""
+    out = json.loads(box("python", "-c", PLANNED_UNTHROTTLE).strip().splitlines()[-1])
+    assert out["op"] == "unthrottle_process"
+    assert len(out["before"]) == 1 and out["after"] == [], out

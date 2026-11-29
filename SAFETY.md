@@ -46,7 +46,7 @@ allowed paths ([`guard.py:53`](box/actuator/guard.py#L53)) and rolling rate limi
 
 **No delete operation exists.** Quarantine moves a path to a quarantine folder, log rotation keeps the compressed
 copy, and every undo moves things back ([`box/actuator/effects.py:4`](box/actuator/effects.py#L4),
-[`effects.py:138`](box/actuator/effects.py#L138)).
+[`effects.py:140`](box/actuator/effects.py#L140)).
 
 **Untrusted text is marked.** Logs, email, runbooks, voicemail and web pages are wrapped in
 `<untrusted source="…">` markers, and the markers cannot be closed from inside
@@ -82,7 +82,10 @@ Three ways in: the **Stop now** button, `./nightshift stop`, or a `STOP` file. W
    ([`box/actuator/state.py:94`](box/actuator/state.py#L94), [`box/actuator/app.py:99`](box/actuator/app.py#L99)).
 
 **Stop and undo** does the same, then the actuator reverts the current incident itself, newest action first
-([`box/actuator/app.py:111`](box/actuator/app.py#L111)).
+([`box/actuator/app.py:111`](box/actuator/app.py#L111)). An action the stop killed half-way may already have
+changed the box, so it is undone too, from an undo record the actuator writes before the action starts
+([`box/actuator/plans.py:19`](box/actuator/plans.py#L19)). That undo first checks what is there and does nothing
+when the action had not got that far.
 
 **Resuming** is only possible with `./nightshift resume`, which runs as root inside the box
 ([`box/actuator/cli.py:44`](box/actuator/cli.py#L44)). The agent has no route to it. It can stop itself; it cannot

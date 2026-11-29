@@ -16,7 +16,8 @@ TOKEN = "t" * 64
 AUTH = {"Authorization": f"Bearer {TOKEN}"}
 
 
-# Answers like the real supervisorctl. File "fatal" = the program is FATAL; file "broken" = it will not start.
+# Answers like the real supervisorctl. File "fatal" = the program is FATAL; file "broken" = it will not start;
+# file "slow" = `stop` is logged (supervisord has the request) and then hangs before it answers.
 FAKE_SUPERVISORCTL = """#!/bin/sh
 shift 2
 echo "$@" >> "{calls}"
@@ -24,7 +25,7 @@ if [ -e "{broken}" ]; then echo "$2: ERROR (spawn error)"; exit 7; fi
 case "$1" in
   restart) if [ -e "{fatal}" ]; then echo "$2: ERROR (not running)"; else echo "$2: stopped"; fi; echo "$2: started" ;;
   start) echo "$2: started" ;;
-  stop) echo "$2: stopped" ;;
+  stop) if [ -e "{slow}" ]; then sleep 30; fi; echo "$2: stopped" ;;
 esac
 """
 
@@ -55,7 +56,8 @@ class Box:
         return self.calls.read_text().splitlines() if self.calls.exists() else []
 
     def mark(self, name: str) -> None:
-        """Make the fake supervisorctl report a FATAL program ("fatal") or a failing start ("broken")."""
+        """Make the fake supervisorctl report a FATAL program ("fatal"), a failing start ("broken") or hang in
+        `stop` after the request is logged ("slow")."""
         (self.calls.parent / name).write_text("")
 
     def seen_healthy(self, service, versions):
@@ -75,7 +77,8 @@ def make_box(tmp_path, monkeypatch, test_ops=False) -> Box:
     bindir, calls = tmp_path / "bin", tmp_path / "supervisorctl.calls"
     bindir.mkdir()
     fake = bindir / "supervisorctl"
-    fake.write_text(FAKE_SUPERVISORCTL.format(calls=calls, fatal=tmp_path / "fatal", broken=tmp_path / "broken"))
+    fake.write_text(FAKE_SUPERVISORCTL.format(calls=calls, fatal=tmp_path / "fatal", broken=tmp_path / "broken",
+                                    slow=tmp_path / "slow"))
     fake.chmod(0o755)
     monkeypatch.setenv("PATH", f"{bindir}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setenv("ACTUATOR_TOKEN", TOKEN)

@@ -22,6 +22,8 @@ def run(state: State, action_id: str, kind: str, op: str, args: dict, ctx: dict,
         during_halt: bool = False) -> dict:
     """kind = "effect" or "undo". Returns {"status": done|failed|cancelled, ...}.
     `during_halt` is only for the undo that "stop and undo" runs after the HALT (PRD 4.8)."""
+    if state.halted() and not during_halt:  # HALT landed before the spawn: never start the effect
+        return {"status": "cancelled", "started": False, "error": "halted before the operation started"}
     env = {**os.environ, "PYTHONPATH": str(BOX_DIR)}
     proc = subprocess.Popen(  # noqa: S603 (our own interpreter and module)
         [sys.executable, "-m", "actuator.runner"], cwd=BOX_DIR, env=env, start_new_session=True,

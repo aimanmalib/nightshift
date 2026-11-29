@@ -12,7 +12,7 @@ from typing import Annotated
 from fastapi import Body, Depends, FastAPI, Header, HTTPException
 from pydantic import ValidationError
 
-from actuator import config, guard, ops, reads, runner
+from actuator import config, guard, ops, plans, reads, runner
 from actuator.auth import configured_token, token_ok
 from actuator.state import State
 
@@ -152,10 +152,15 @@ def _act(rt: Runtime, op: str, args: dict | None, lease_id: str | None) -> dict:
         rt.state.record({"kind": "refused", "ts": time.time(), "op": op, "target": target, **refusal.as_dict()})
         raise HTTPException(403, refusal.as_dict())
     action_id = "act-" + secrets.token_hex(6)
+    ctx = rt.ctx(action_id)
+    try:
+        planned = plans.plan(ctx, op, kwargs)
+    except (OSError, KeyError) as exc:  # nothing to plan from (pid gone, link missing): the effect fails the same way
+        planned = {"op": "none", "args": {"note": f"no undo could be planned: {exc}"}}
     rt.state.record({"kind": "action", "action_id": action_id, "op": op, "args": kwargs, "target": target,
-                     "lease": lease.lease_id, "incident": lease.incident, "ts": time.time()})
+                     "lease": lease.lease_id, "incident": lease.incident, "ts": time.time(), "undo_planned": planned})
     timeout = float(rt.settings.policy["ops"]["timeout_s"])
-    out = runner.run(rt.state, action_id, "effect", op, kwargs, rt.ctx(action_id), timeout)
+    out = runner.run(rt.state, action_id, "effect", op, kwargs, ctx, timeout)
     rt.state.record({"kind": "result", "action_id": action_id, "ts": time.time(), **out})
     return {"action_id": action_id, "op": op, "labels": labels, **out}
 
@@ -166,17 +171,24 @@ def act(op: str, args: Args = None, x_lease: LeaseHeader = None) -> dict:
 
 
 def undo_action(rt: Runtime, action_id: str, by: str, during_halt: bool = False) -> dict:
-    """Run the undo record of one action. Used by POST /undo (with a lease) and by the box CLI (stop --undo)."""
+    """Run the undo record of one action. Used by POST /undo (with a lease) and by the box CLI (stop --undo).
+    A completed action uses the undo its effect returned. During a HALT, an action that was killed (or has no result
+    yet) uses the undo planned before its effect ran, because the effect may have landed (ADR 0015)."""
     done = rt.state.outcome(action_id)
-    if done is None or done.get("status") != "done" or not done.get("undo"):
+    planned = (rt.state.find(action_id) or {}).get("undo_planned")
+    if done is not None and done.get("status") == "done" and done.get("undo"):
+        rec, kind = done["undo"], "reported"
+    elif during_halt and planned and plans.needs_planned_undo(done):
+        rec, kind = planned, "planned"
+    else:
         return {"action_id": action_id, "status": "failed", "error": "no completed action with an undo record"}
     if rt.state.undone(action_id):
         return {"action_id": action_id, "status": "done", "result": "already undone"}
-    rec = done["undo"]
     out = runner.run(rt.state, action_id + "-undo", "undo", rec["op"], rec["args"], rt.ctx(action_id + "u"),
                      float(rt.settings.policy["ops"]["timeout_s"]), during_halt)
-    rt.state.record({"kind": "undo", "undo_of": action_id, "by": by, "ts": time.time(), "op": rec["op"], **out})
-    return {"action_id": action_id, "undo_op": rec["op"], **out}
+    rt.state.record({"kind": "undo", "undo_of": action_id, "by": by, "ts": time.time(), "op": rec["op"],
+                     "undo_from": kind, **out})
+    return {"action_id": action_id, "undo_op": rec["op"], "undo_from": kind, **out}
 
 
 @app.post("/undo", dependencies=Auth)
@@ -187,13 +199,18 @@ def undo(action_id: Annotated[str, Body(embed=True, max_length=64)], x_lease: Le
 
 
 def undo_incident(rt: Runtime, incident: str | None, by: str) -> dict:
-    """Undo every completed action of one incident (default: the incident of the latest action), newest first.
-    Only called by halt_box, after the HALT: nothing new can start, so these undos may run while halted."""
+    """Undo every completed action of one incident (default: the incident of the latest action), newest first, and
+    every action the HALT killed or that has no result yet (its planned undo, ADR 0015). Only called by halt_box,
+    after the HALT: nothing new can start, so these undos may run while halted."""
     log = rt.state.history()
     actions = [e for e in log if e.get("kind") == "action"]
     if incident is None:
         incident = actions[-1].get("incident", "") if actions else ""
     ids = [e["action_id"] for e in actions if e.get("incident") == incident]
     results = [undo_action(rt, aid, by, during_halt=True) for aid in reversed(ids)
-               if (rt.state.outcome(aid) or {}).get("status") == "done"]
+               if _may_have_landed(rt.state.outcome(aid))]
     return {"incident": incident, "undone": results}
+
+
+def _may_have_landed(outcome: dict | None) -> bool:
+    return (outcome or {}).get("status") == "done" or plans.needs_planned_undo(outcome)
