@@ -12,9 +12,9 @@ RUN pip install --no-cache-dir "uv==${UV_VERSION}" \
  && pip uninstall -y uv
 
 COPY config/ /opt/app/config/
-COPY nightshift/ /opt/app/nightshift/
+COPY nightshift_agent/ /opt/app/nightshift_agent/
 
 RUN useradd --system --uid 10001 --home-dir /opt/app nightshift
 USER nightshift
 EXPOSE 8080
-CMD ["uvicorn", "nightshift.server:app", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
+CMD ["uvicorn", "nightshift_agent.server:app", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]

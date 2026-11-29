@@ -6,7 +6,7 @@ import os
 
 from fastapi import FastAPI
 
-from nightshift.config import read_toml
+from nightshift_agent.config import read_toml
 
 app = FastAPI(title="nightshift-agent", docs_url=None, redoc_url=None, openapi_url=None)
 

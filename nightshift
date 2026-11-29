@@ -6,7 +6,7 @@
 #   status   show the containers of this project
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENV_FILE="${NIGHTSHIFT_ENV_FILE:-$ROOT/.env}"
 PROJECT="${COMPOSE_PROJECT_NAME:-nightshift}"
 WEB_PORTS=(8080 8099)

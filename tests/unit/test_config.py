@@ -2,7 +2,7 @@
 
 import pytest
 
-from nightshift.config import Prices, load_prices, read_toml
+from nightshift_agent.config import Prices, load_prices, read_toml
 
 REQUIRED = ["agent", "policy", "world", "prices"]
 

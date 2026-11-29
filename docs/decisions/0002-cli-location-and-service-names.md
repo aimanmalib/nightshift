@@ -1,6 +1,6 @@
 # 0002: Where the CLI lives, and prefixed compose service names
 
-Date: 2026-11-29 · Status: accepted (step 1 of 2 done)
+Date: 2026-11-29 · Status: accepted (both steps done)
 
 ## Context
 
@@ -22,5 +22,5 @@ the private `nightshift_default` network, but the host rule is that service name
 
 ## Consequences
 
-- Until step 2 lands, run `scripts/nightshift up`. Behaviour is identical.
+- Step 2 landed on 2026-11-29: the agent package is `nightshift_agent/` and the CLI is the root file `./nightshift`.
 - Undo: rename back and drop the root launcher; nothing else depends on the folder name.

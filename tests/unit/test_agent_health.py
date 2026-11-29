@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from nightshift import server
+from nightshift_agent import server
 
 
 def test_health_offline_without_key(monkeypatch):

@@ -1,4 +1,4 @@
-# Policy values. Read by the agent (nightshift/policy.py) and, as a copy, by the actuator.
+# Policy values. Read by the agent (nightshift_agent/policy.py) and, as a copy, by the actuator.
 # Nothing here lives only in the prompt.
 
 managed_services = ["shop-web", "shop-worker", "reports-cron"]

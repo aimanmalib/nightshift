@@ -11,8 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def _sandbox(tmp_path: Path) -> Path:
-    (tmp_path / "scripts").mkdir()
-    shutil.copy(ROOT / "scripts" / "nightshift", tmp_path / "scripts" / "nightshift")
+    shutil.copy(ROOT / "nightshift", tmp_path / "nightshift")
     shutil.copy(ROOT / ".env.example", tmp_path / ".env.example")
     return tmp_path
 
@@ -20,7 +19,7 @@ def _sandbox(tmp_path: Path) -> Path:
 def _run(root: Path, *args: str) -> subprocess.CompletedProcess:
     env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "COMPOSE_", "NIGHTSHIFT_"))}
     env["PATH"] = "/usr/bin:/bin"  # no docker on PATH: init-env must not need it
-    return subprocess.run(["bash", str(root / "scripts" / "nightshift"), *args], env=env,
+    return subprocess.run(["bash", str(root / "nightshift"), *args], env=env,
                           capture_output=True, text=True, timeout=30)
 
 
