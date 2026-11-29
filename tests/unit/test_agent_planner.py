@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from nightshift_agent import tools
+from nightshift_agent import ops, tools
 from nightshift_agent.config import load_prices, read_toml
 from nightshift_agent.intake import Intake, fingerprint
 from nightshift_agent.llm import AnthropicPlanner, LLMError
@@ -157,3 +157,12 @@ def test_sweep_queues_only_unknown_alerts():
     other = {"alert_id": "disk-1", "kind": "disk_high", "labels": {"path": "/srv/data"}}
     assert [r["outcome"] for r in intake.sweep([alert(), other])] == ["queued"]
     assert fingerprint(other) in intake.firing
+
+
+def test_propose_action_names_the_fields_of_every_verify_check():
+    # P8b: Opus sent disk_below with empty `service`/`times` fields five times and escalated; the flat verify schema
+    # gave no hint which fields each check takes. The description now lists them.
+    desc = next(t["description"] for t in tools.definitions() if t["name"] == "propose_action")
+    for check, model in ops.VERIFY_MODELS.items():
+        fields = ", ".join(k for k in model.model_fields if k != "check")
+        assert f"{check}({fields})" in desc

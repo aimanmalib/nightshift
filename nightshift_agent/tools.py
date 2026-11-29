@@ -44,11 +44,14 @@ def definitions(test_ops: bool = False) -> list[dict]:
              for name, (desc, props) in READS.items()]
     arg_doc = "; ".join(f"{op}({', '.join(spec.args.model_fields)})" for op, spec in ops.ACTIONS.items()
                         if test_ops or not spec.test_only)
+    verify_doc = "; ".join(f"{check}({', '.join(k for k in model.model_fields if k != 'check')})"
+                           for check, model in ops.VERIFY_MODELS.items())
     tools.append({
         "name": "propose_action",
         "description": ("Propose one reversible action. Agent code checks it against policy, journals its undo, runs "
                         "it and verifies the result; a refusal comes back as an error with the reason. Give only the "
-                        f"arguments of the chosen op: {arg_doc}."),
+                        f"arguments of the chosen op: {arg_doc}. In verify give only the fields of the chosen "
+                        f"check (any other field, even empty, is refused): {verify_doc}."),
         "strict": True,
         "input_schema": _obj({
             "op": {"type": "string", "enum": action_ops(test_ops)},
