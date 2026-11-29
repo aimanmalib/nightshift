@@ -14,6 +14,7 @@ RUN pip install --no-cache-dir "uv==${UV_VERSION}" \
 COPY config/ /opt/app/config/
 COPY nightshift_agent/ /opt/app/nightshift_agent/
 COPY prompts/ /opt/app/prompts/
+COPY web/ /opt/app/web/
 
 # Journal, traces and the spend ledger live in the container's own state dir (never on the host).
 # /run/nightshift holds the kill switch STOP file (PRD 4.8).

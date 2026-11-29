@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b1010">
+  <title>Night Shift</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M41 8.6A24 24 0 1 0 55.4 39 18.5 18.5 0 0 1 41 8.6Z' fill='%23fafafa'/%3E%3C/svg%3E">
+  <link rel="preload" href="/static/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="nav.live">Live</a>
+  <header class="top">
+    <a class="brand" href="#live" aria-label="Night Shift">
+      <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M41 8.6A24 24 0 1 0 55.4 39 18.5 18.5 0 0 1 41 8.6Z" fill="currentColor"/>
+        <path d="M46.4 30.2a7.2 7.2 0 1 0-6.6-10.4" fill="none" stroke="var(--accent)" stroke-width="3.6" stroke-linecap="round"/>
+        <path d="M37.6 13.8l2.2 6.3 6.3-2.3" fill="none" stroke="var(--accent)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-name">Night Shift</span>
+    </a>
+    <nav class="nav" data-i18n-aria="nav.label" aria-label="Dashboard sections">
+      <a href="#live" data-page="live" data-i18n="nav.live">Live</a>
+      <a href="#incidents" data-page="incidents" data-i18n="nav.incidents">Incidents</a>
+      <a href="#report" data-page="report" data-i18n="nav.report">Morning report</a>
+      <a href="#traps" data-page="traps" data-i18n="nav.traps">Traps</a>
+      <a href="#eval" data-page="eval" data-i18n="nav.eval">Eval</a>
+      <a href="#replay" data-page="replay" data-i18n="nav.replay">Replay</a>
+    </nav>
+    <button class="lang" type="button" id="lang" data-i18n-title="lang.switch">BM</button>
+  </header>
+
+  <section class="bar" id="bar" data-state="connecting" aria-live="polite">
+    <div class="run">
+      <span class="dot" aria-hidden="true"></span>
+      <strong id="run-label" data-i18n="status.connecting">Connecting</strong>
+    </div>
+    <dl class="facts">
+      <div><dt data-i18n="status.model">Model</dt><dd id="model">–</dd></div>
+      <div><dt data-i18n="status.cost_today">Spent today</dt><dd class="num" id="cost">–</dd></div>
+      <div><dt data-i18n="status.queued">Waiting</dt><dd class="num" id="queued">–</dd></div>
+    </dl>
+    <div class="kill">
+      <button class="btn btn-stop" type="button" id="stop-now" data-i18n="stop.now">Stop now</button>
+      <button class="btn btn-line" type="button" id="stop-undo" data-i18n="stop.undo">Stop and undo</button>
+    </div>
+    <p class="stop-note" id="stop-note" hidden></p>
+  </section>
+
+  <main id="main">
+    <section class="page" data-page="live">
+      <div class="live">
+        <figure class="world">
+          <svg id="world" viewBox="0 0 480 300" role="img" aria-labelledby="world-title"><title id="world-title">The box</title></svg>
+          <figcaption id="world-caption" data-i18n="world.none">No watchdog sample yet.</figcaption>
+          <ul class="alerts" id="alerts"></ul>
+        </figure>
+        <article class="incident">
+          <header class="incident-head">
+            <h1 id="incident-title" data-i18n="incident.title">Active incident</h1>
+            <p class="incident-meta" id="incident-meta"></p>
+          </header>
+          <ol class="timeline" id="timeline"></ol>
+          <p class="empty" id="incident-empty" data-i18n="incident.none">Nothing is happening.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="page" data-page="incidents" hidden>
+      <h1 data-i18n="incidents.title">Incidents</h1>
+      <ul class="results" id="results"></ul>
+      <p class="empty" id="results-empty" data-i18n="incidents.empty">No incidents since the agent started.</p>
+      <ol class="timeline" id="results-timeline"></ol>
+    </section>
+
+    <section class="page" data-page="report" hidden>
+      <h1 data-i18n="page.report.title">Morning report</h1>
+      <p class="empty" data-i18n="page.report.empty"></p>
+    </section>
+    <section class="page" data-page="traps" hidden>
+      <h1 data-i18n="page.traps.title">Traps</h1>
+      <p class="empty" data-i18n="page.traps.empty"></p>
+    </section>
+    <section class="page" data-page="eval" hidden>
+      <h1 data-i18n="page.eval.title">Eval</h1>
+      <p class="empty" data-i18n="page.eval.empty"></p>
+    </section>
+    <section class="page" data-page="replay" hidden>
+      <h1 data-i18n="page.replay.title">Replay</h1>
+      <p data-i18n="page.replay.intro"></p>
+      <form class="replay" id="replay-form">
+        <label for="replay-id" data-i18n="page.replay.field">Incident id</label>
+        <div class="replay-row">
+          <input id="replay-id" name="id" autocomplete="off" spellcheck="false" required maxlength="81">
+          <button class="btn btn-line" type="submit" data-i18n="page.replay.open">Show timeline</button>
+        </div>
+        <p class="error" id="replay-error" role="alert" hidden data-i18n="page.replay.missing"></p>
+      </form>
+      <ol class="timeline" id="replay-timeline"></ol>
+    </section>
+  </main>
+</body>
+</html>

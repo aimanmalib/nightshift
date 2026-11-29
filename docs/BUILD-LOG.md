@@ -52,3 +52,9 @@ One line per work session. Times are Malaysia time (UTC+8).
   `scripts/e2e.sh cpu crash stop` (offline, project `nightshift`): rc 0 in 148 s incl. build; cpu = restart_service,
   cpu stayed 96.4 %, undone, escalated; crash = rollback_config to v2, 3/3 health probes, resolved; stop/resume OK.
   156 unit tests.
+- 2026-11-29 18:15: P5 dashboard v1 (ADR 0008, `docs/DESIGN.md`). Agent serves `/`, `/static/*`, `GET /api/state`,
+  `GET /api/events` (SSE, sends on change), `GET /api/incident/{id}`; timeline read from the hash-chained trace file;
+  box world from the `get_metrics` actuator read; "Stop now" / "Stop and undo" call `POST /stop`. EN + BM i18n (90 keys,
+  parity tested), config `[web]`. Screens from a real offline run (`scripts/shots.py`, Chromium 1440, WebKit iPhone 13,
+  WebKit 320): chaos crash resolved by `rollback_config` (health 3/3); chaos cpu-cron halted by `POST /stop` during
+  verification (timeline "Halted", bar red); scrollWidth = clientWidth on all 10 captures. 172 unit tests.

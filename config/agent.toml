@@ -57,3 +57,10 @@ path = "/var/lib/nightshift/journal.jsonl"   # undo journal, written (fsync) bef
 
 [trace]
 dir = "traces/raw"                # one JSONL per incident: <dir>/<date>/<incident_id>.jsonl (exporter redacts before traces/)
+
+[web]                             # live dashboard (PRD 4.9)
+sse_every_s = 1                   # how often the stream checks for a change
+heartbeat_s = 15                  # keep-alive comment when nothing changed
+timeline_max = 200                # trace lines shown for one incident (newest kept)
+text_max = 280                    # longest text field shown per timeline line
+incidents_max = 50                # recent incident results listed

@@ -1,7 +1,8 @@
 """Agent HTTP server: health, intake endpoints (`POST /alerts`, `POST /voicemail`) and incident results.
 The worker starts with the app unless `NIGHTSHIFT_WORKER=0` (unit tests) or no actuator token is set.
 `POST /stop` is the kill switch (PRD 4.8). There is deliberately no resume route: only `./nightshift resume`
-(box CLI as root, then the host removes the STOP file) lets the agent work again. The dashboard and SSE come later.
+(box CLI as root, then the host removes the STOP file) lets the agent work again. The dashboard (`/`, `/api/*`,
+SSE) lives in `nightshift_agent/web.py`; its stop buttons call `POST /stop`.
 """
 
 from __future__ import annotations
@@ -11,10 +12,12 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Body, FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 
 from nightshift_agent.config import read_toml
 from nightshift_agent.runtime import Runtime
 from nightshift_agent.runtime import llm_mode as _llm_mode
+from nightshift_agent.web import WEB_DIR, router
 
 _rt: Runtime | None = None
 
@@ -35,6 +38,10 @@ app = FastAPI(title="nightshift-agent", docs_url=None, redoc_url=None, openapi_u
 
 def llm_mode() -> str:
     return _llm_mode(read_toml("agent"))
+
+
+app.include_router(router(lambda: _rt, llm_mode))
+app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
 
 
 def _runtime() -> Runtime:
