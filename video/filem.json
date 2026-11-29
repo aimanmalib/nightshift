@@ -7,9 +7,9 @@
   {"id": "tutup", "mula": 4.4}
  ],
  "teks": {
-  "tajuk": "Product name",
-  "slogan": "One sentence a judge remembers.",
-  "url": "product.sasateguh.com",
+  "tajuk": "Night Shift",
+  "slogan": "An on-call agent that fixes a small server using only actions it can undo.",
+  "url": "github.com/aimanmalib/nightshift",
   "label_ai": "Voice: AI clone of the author's own voice."
  }
 }

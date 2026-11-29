@@ -3,6 +3,10 @@
  "zum_papan": 1.4,
  "panel_baris_maks": 7,
  "tahan_kad_s": 3,
+ "kad": {
+  "cangkuk": "hook",
+  "hasil": "result"
+ },
  "tahan_panel_s": 3,
  "tahan_emel_s": 5,
  "tahan_hasil_s": 4,

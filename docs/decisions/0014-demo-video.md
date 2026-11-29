@@ -37,3 +37,12 @@ as possibly applied and run its undo) belongs to the actuator and needs its own 
 
 164.2 s, 1920x1080, -16.8 LUFS, true peak -1.8 dBTP, audio length = video length. ElevenLabs Scribe transcript of
 the final file (`video/scribe.txt`) matches the captions in `video/skrip.json` at 0.99 (word sequence ratio).
+
+## Hook card re-recorded
+
+Review found the CPU trace crossing the "85% for 30 min = suspended" label in the opening card. The label now sits
+under the limit line (`video/kad.html`). Only that card was recorded again (`rakam.py --kad-semula cangkuk`, no box,
+no model); `sunting.py` cuts the scene from that clip at the length it had in the run, so the run footage, cuts,
+voice and captions are unchanged (`video/demo.srt` is byte for byte the same). The old take held the first dashboard
+frame while the opening line finished; the new clip holds the card instead, so the dashboard now first shows at about
+10.5 s, as its own line starts. Measured again: 164.2 s, -16.8 LUFS, -1.8 dBTP, V3 to V5 pass.

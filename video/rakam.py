@@ -8,7 +8,8 @@
 Chromium 1920x1080 records one page. This script only does what a person would: runs `./nightshift` commands (their
 real output goes into video/panel.html), opens the dashboard and Mailpit, and presses "Stop and undo". It writes
 video/work/rakam/rakaman.webm and video/work/rakam/garis-masa.json: scene starts and waits (seconds from the first
-frame) that video/sunting.py cuts and voices. Needs the Python `playwright` package with Chromium (not a project
+frame) that video/sunting.py cuts and voices. `--kad-semula cangkuk` re-records only that title card (after a fix
+to video/kad.html) without a new run. Needs the Python `playwright` package with Chromium (not a project
 dependency), like scripts/shots.py.
 """
 
@@ -178,11 +179,40 @@ def trap_scene(r: Rakam, fault: str, email: str) -> None:
     r.run("chaos", "reset")
 
 
+def card_again(scene: str) -> int:
+    """Re-record one title card scene on its own (no box needed): kad-<scene>.webm + kad-<scene>.json (the frame
+    time the card opened). video/sunting.py takes that scene's footage from it, at the same length as in the run."""
+    marks = json.loads((OUT / "garis-masa.json").read_text())
+    starts = [m for m in marks if m["kind"] in ("adegan", "tamat")]
+    a, b = next((m["t"], n["t"]) for m, n in zip(starts, starts[1:], strict=False) if m["name"] == scene)
+    work = OUT / f"kad-{scene}"
+    shutil.rmtree(work, ignore_errors=True)
+    with sync_playwright() as pw:
+        br = pw.chromium.launch()
+        ctx = br.new_context(viewport={"width": 1920, "height": 1080}, record_video_dir=str(work),
+                             record_video_size={"width": 1920, "height": 1080})
+        page = ctx.new_page()
+        r = Rakam(page, "", "")
+        page.goto((VD / "kad.html").as_uri() + "#" + CFG["kad"][scene])
+        r.mark("adegan", scene)
+        r.hold(b - a + CFG["tahan_kad_s"])
+        vid = page.video
+        ctx.close()
+        br.close()
+        Path(vid.path()).rename(OUT / f"kad-{scene}.webm")
+    shutil.rmtree(work, ignore_errors=True)
+    (OUT / f"kad-{scene}.json").write_text(json.dumps({"t": r.marks[0]["t"]}) + "\n")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--board", default="http://127.0.0.1:8081")
     ap.add_argument("--mail", default="http://127.0.0.1:8025")
+    ap.add_argument("--kad-semula", metavar="SCENE", help="re-record only this title card scene (e.g. cangkuk)")
     a = ap.parse_args()
+    if a.kad_semula:
+        return card_again(a.kad_semula)
     t_end = time.monotonic() + CFG["had_tunggu_s"]   # start from a calm box: no open incident, queue or firing alert
     while not quiet(Rakam.fetch(f"{a.board.rstrip('/')}/api/state")):
         if time.monotonic() > t_end:
@@ -196,7 +226,7 @@ def main() -> int:
                             record_video_size={"width": 1920, "height": 1080})
         page = ctx.new_page()
         r = Rakam(page, a.board, a.mail)
-        r.page.goto((VD / "kad.html").as_uri() + "#hook")
+        r.page.goto((VD / "kad.html").as_uri() + "#" + CFG["kad"]["cangkuk"])
         r.mark("adegan", "cangkuk")
         r.hold(CFG["tahan_kad_s"])
         r.open_board()
@@ -232,7 +262,7 @@ def main() -> int:
         r.run("resume")
         r.run("chaos", "reset")
         r.hold(CFG["tahan_panel_s"])
-        r.page.goto((VD / "kad.html").as_uri() + "#result")
+        r.page.goto((VD / "kad.html").as_uri() + "#" + CFG["kad"]["hasil"])
         r.mark("adegan", "hasil")
         r.hold(CFG["tahan_kad_s"] * 2)
         r.mark("tamat", "tamat")

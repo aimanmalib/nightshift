@@ -6,6 +6,8 @@ held while its narration finishes.
     python3 video/sunting.py      # video/work/rakam/{rakaman.webm,garis-masa.json} -> video/work/rakam/mentah.mp4
     python3 video/sunting.py --sari-sahaja    # only video/demo.srt (captions file), no encode
 
+A title card scene re-recorded with `rakam.py --kad-semula <scene>` (kad-<scene>.webm) is cut from that clip instead.
+
 Then `pakej video akhir <repo> --masuk video/work/rakam/mentah.mp4` normalises loudness and writes video/demo.mp4.
 Values (scene lines, gaps, labels) live in video/adegan.json; narration text in video/skrip.json.
 """
@@ -120,7 +122,12 @@ def main() -> int:
     skrip = {b["id"]: b for b in json.loads((VD / "skrip.json").read_text())["baris"]}
     lines_of = {s["id"]: s["baris"] for s in CFG["adegan"]}
     filt, labels, audio, events, caps, n, t_out = [], [], [], [], [], 0, 0.0
+    # a title card re-recorded on its own (rakam.py --kad-semula) replaces that scene's footage, same length
+    redo = [k.stem.removeprefix("kad-") for k in sorted(RK.glob("kad-*.webm"))]
+    clips = {sid: (i, json.loads((RK / f"kad-{sid}.json").read_text())["t"]) for i, sid in enumerate(redo, start=1)}
     for sc in scenes(marks):
+        src, shift = clips.get(sc["id"], (0, sc["a"]))
+        shift -= sc["a"]
         segs, pos = [], sc["a"]
         for c0, c1, label in sc["cuts"]:
             segs.append((pos, c0, None))
@@ -143,7 +150,8 @@ def main() -> int:
         t_scene = t_out
         for i, (a, b, label) in enumerate(clean):
             pad = f",tpad=stop_mode=clone:stop_duration={hold:.3f}" if (i == len(clean) - 1 and hold > 0) else ""
-            filt.append(f"[0:v]trim=start={a:.3f}:end={b:.3f},setpts=PTS-STARTPTS,fps=30{pad}[v{n}]")
+            cut = f"trim=start={a + shift:.3f}:end={b + shift:.3f},setpts=PTS-STARTPTS,fps=30{pad}"
+            filt.append(f"[{src}:v]{cut}[v{n}]")
             if label:
                 events.append(f"Dialogue: 1,{ts(t_out)},{ts(t_out + CFG['label_s'])},Jump,,0,0,0,,{label}")
             t_out += (b - a) + (hold if pad else 0)
@@ -165,13 +173,15 @@ def main() -> int:
     if "--sari-sahaja" in sys.argv:
         return 0
     inputs = ["-i", str(RK / "rakaman.webm")]
+    for sid in redo:
+        inputs += ["-i", str(RK / f"kad-{sid}.webm")]
     for p, _ in audio:
         inputs += ["-i", str(p)]
     filt.append("".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[cat]")
     fonts = (VD.parent / "web" / "fonts").as_posix()
     filt.append(f"[cat]ass={(RK / 'sari.ass').as_posix()}:fontsdir={fonts}[vout]")
     for i, (_, at) in enumerate(audio, start=1):
-        filt.append(f"[{i}:a]aresample=48000,adelay={int(at * 1000)}:all=1[a{i}]")
+        filt.append(f"[{i + len(redo)}:a]aresample=48000,adelay={int(at * 1000)}:all=1[a{i}]")
     filt.append("".join(f"[a{i}]" for i in range(1, len(audio) + 1))
                 + f"amix=inputs={len(audio)}:normalize=0,apad,atrim=end={t_out:.3f}[aout]")
     out = RK / "mentah.mp4"

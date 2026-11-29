@@ -103,3 +103,4 @@ One line per work session. Times are Malaysia time (UTC+8).
   "+N s" labels, voice (vp, 14 lines) and burned captions; `pakej video akhir`: 164.2 s, -16.8 LUFS, -1.8 dBTP, Scribe
   0.99 against the script. Copy in FILE DROP (`nightshift-demo.mp4` + `.srt`), `hantar.json` video[] set. Seven takes,
   LLM 1.05 USD for the takes (dashboard spend: 0.74 + 0.17 + 0.13); one take showed a kill switch gap (cancelled pause applied, not undone), recorded in ADR 0014.
+- 2026-11-30 01:14: P11 fix: opening card label moved under the 85% line (the CPU trace crossed it); only the card re-recorded (`rakam.py --kad-semula cangkuk`) and cut in by `sunting.py`, run footage and captions unchanged; `pakej video akhir` 164.2 s, -16.8 LUFS, -1.8 dBTP, V3-V5 pass; FILE DROP copy updated (sha 31c8112f = JANA.json); `video/filem.json` placeholders filled. ADR 0014.
