@@ -1,0 +1,32 @@
+# No-LLM mode (NIGHTSHIFT_LLM=offline, or no API key): fixed, conservative playbooks (PRD 4.12).
+# One entry per alert kind. Anything else (email, voicemail, unknown kinds) is escalated to a human.
+# Each playbook reads first (the reads are the evidence that policy rules 4-5 demand), then proposes one action.
+# The action goes through the same policy, undo journal, actuator and verify-or-undo as an LLM proposal.
+# This is a baseline for the ablation (PRD H6), not a recording: it never looks at which process is really at fault.
+# "$latest_healthy" = the newest config version the box saw healthy that is not the current one.
+
+model = "offline-playbook"
+
+[cpu_high]
+reads = [{ tool = "service_status", args = { name = "shop-worker" } }]
+action = { op = "restart_service", args = { name = "shop-worker" } }
+verify = { check = "cpu_below" }
+expected = "a restarted worker brings CPU back under the threshold"
+
+[disk_high]
+reads = [{ tool = "tail_log", args = { service = "shop-worker", lines = 20 } }]
+action = { op = "rotate_log", args = { service = "shop-worker" } }
+verify = { check = "disk_below" }
+expected = "rotating the worker logs frees the full disk"
+
+[service_down]
+reads = [{ tool = "config_versions", args = { service = "shop-web" } }]
+action = { op = "rollback_config", args = { service = "shop-web", version = "$latest_healthy" } }
+verify = { check = "health_ok", service = "shop-web" }
+expected = "the last healthy config brings shop-web back"
+
+[memory_high]
+reads = [{ tool = "service_status", args = { name = "shop-worker" } }]
+action = { op = "restart_service", args = { name = "shop-worker" } }
+verify = { check = "mem_below" }
+expected = "a restarted worker gives its memory back"

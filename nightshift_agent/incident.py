@@ -3,6 +3,8 @@
 Order of every action: propose -> agent policy -> undo intent journaled (fsync) -> lease -> actuator (second policy)
 -> result -> verify-or-undo. A policy refusal goes back to the planner as an `is_error` tool result with the reason.
 Budgets (reads, actions, LLM turns, wall clock, USD) come from `config/agent.toml [budget]`; going over escalates.
+The kill switch (`Deps.cancelled`, PRD 4.8) is checked before every LLM turn, tool call and action, and inside verify
+waits; a stopped incident closes as `cancelled`. An LLM answer that arrives after the stop is discarded.
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ from nightshift_agent.evidence import Observations
 from nightshift_agent.journal import Journal
 from nightshift_agent.llm import LLMError, Planner
 from nightshift_agent.trace import Trace
-from nightshift_agent.verify import Checker, verify_or_undo
+from nightshift_agent.verify import Cancelled, Checker, verify_or_undo
 
 
 @dataclass
@@ -45,13 +47,14 @@ class Deps:
     now: Callable[[], datetime] = datetime.now
     sleep: Callable[[float], None] = time.sleep
     wall: Callable[[], float] = time.time            # epoch, compared with the watchdog's sample time
+    cancelled: Callable[[], bool] = lambda: False    # the kill switch (killswitch.KillSwitch.stopped)
 
 
 @dataclass
 class Result:
     incident_id: str
     kind: str
-    status: str = "open"             # resolved | escalated | no_action
+    status: str = "open"             # resolved | escalated | no_action | cancelled (kill switch)
     reason: str = ""
     evidence: list[str] = field(default_factory=list)
     actions: list[dict] = field(default_factory=list)
@@ -63,6 +66,9 @@ class Result:
     model: str = ""
     trace_path: str = ""
     trace_head: str = ""
+
+
+STOPPED = "stopped by the kill switch"
 
 
 class _Heartbeat:
@@ -106,6 +112,13 @@ class _Run:
         self.res.status, self.res.reason, self.res.evidence = status, reason, list(evidence or [])
         if status == "escalated":
             self.trace.emit("escalate", reason=reason, evidence_ids=self.res.evidence, red=self.res.red)
+        elif status == "cancelled":
+            self.trace.emit("halt", reason=reason, actions=[a["action_id"] for a in self.res.actions])
+
+    def _stop_check(self, where: str) -> bool:
+        if self.deps.cancelled() and self.res.status == "open":
+            self.close("cancelled", f"{STOPPED} {where}")
+        return self.res.status != "open"
 
     def run(self) -> Result:
         first = self.obs.add_intake(self.job.channel, self.job.text, self.job.labels)
@@ -113,6 +126,9 @@ class _Run:
         if self.job.flapping:
             self.close("escalated", "the alert is flapping (fires and resolves repeatedly); a human should look",
                        [first.id])
+            return self._finish()
+        if self.deps.cancelled():
+            self.close("cancelled", f"{STOPPED} before work started")
             return self._finish()
         try:
             self.lease = self.deps.actuator.lease(self.job.incident_id)
@@ -148,6 +164,8 @@ class _Run:
         messages: list[dict] = [{"role": "user", "content": _brief(self.job, intake, self.budget)}]
         nudged = False
         while self.res.status == "open":
+            if self._stop_check("before the next LLM turn"):
+                return
             over = self._over_budget()
             if over:
                 self.close("escalated", over)
@@ -163,6 +181,8 @@ class _Run:
             self.trace.emit("llm", model=turn.model, stop_reason=turn.stop_reason, usage=turn.usage,
                             usd=round(turn.usd, 6), text=turn.text[:1000],
                             calls=[{"name": c.name, "input": c.input} for c in turn.calls])
+            if self._stop_check("while the LLM was answering; its answer was discarded"):
+                return
             messages.append({"role": "assistant", "content": turn.content})
             if turn.stop_reason == "refusal":
                 self.close("escalated", f"the model declined ({turn.refusal})")
@@ -177,6 +197,8 @@ class _Run:
                 continue
             results = []
             for call in turn.calls:
+                if self._stop_check(f"before {call.name}"):
+                    return
                 results.append(self._tool(call.id, call.name, call.input))
                 if self.res.status != "open":
                     return
@@ -212,6 +234,14 @@ class _Run:
         self.trace.emit("got", op=name, ok=True, obs=obs.meta(), data=obs.data)
         return obs.render(), False
 
+    def _sleep(self, seconds: float) -> None:
+        """Verify waits: the kill switch interrupts them (checked before and after each poll interval)."""
+        if self.deps.cancelled():
+            raise Cancelled
+        self.deps.sleep(seconds)
+        if self.deps.cancelled():
+            raise Cancelled
+
     def _halted(self) -> bool:
         try:
             return bool(self.deps.actuator.status().get("halted"))
@@ -219,7 +249,7 @@ class _Run:
             return True               # cannot tell = treat as halted (fail closed)
 
     def _propose(self, prop: ops.Proposal) -> tuple[str, bool]:
-        ctx = policy.Context(halted=self._halted(), obs=self.obs, incident=self.state,
+        ctx = policy.Context(halted=self.deps.cancelled() or self._halted(), obs=self.obs, incident=self.state,
                              history=tuple(self.deps.history), now=self.deps.now(), test_ops=self.deps.test_ops)
         decision = policy.evaluate(self.deps.policy, prop, ctx)
         self.trace.emit("decided", proposal=prop.model_dump(), decision=decision.as_dict(),
@@ -252,7 +282,7 @@ class _Run:
         if out.get("status") != "done":
             self.deps.journal.failed(jid, str(out.get("error", out.get("status"))))
             if out.get("status") == "cancelled":
-                self.close("escalated", f"{prop.op} was cancelled by the kill switch")
+                self.close("cancelled", f"{STOPPED} while {prop.op} ran; the actuator killed it before it finished")
             return f"{prop.op} failed: {out.get('error', out.get('status'))}", True
         self.acted_at = self.deps.wall()
         self.deps.journal.done(jid, out["action_id"], out.get("undo") or {})
@@ -265,10 +295,15 @@ class _Run:
     def _verify(self, prop: ops.Proposal, target: str) -> tuple[str, bool]:
         spec = ops.verify_spec(prop.verify or {}, self.deps.agent_cfg["verify"])
         vcfg = self.deps.agent_cfg["verify"]
-        checker = Checker(read=self.deps.actuator.read, poll_s=float(vcfg["poll_s"]), sleep=self.deps.sleep,
+        checker = Checker(read=self.deps.actuator.read, poll_s=float(vcfg["poll_s"]), sleep=self._sleep,
                           not_before=self.acted_at + float(vcfg["settle_s"]), fresh_wait_s=float(vcfg["fresh_wait_s"]))
-        outcome = verify_or_undo(self.job.incident_id, spec, checker, self.deps.journal,
-                                 lambda aid: self.deps.actuator.undo(aid, self.lease), emit=self.trace.emit)
+        try:
+            outcome = verify_or_undo(self.job.incident_id, spec, checker, self.deps.journal,
+                                     lambda aid: self.deps.actuator.undo(aid, self.lease), emit=self.trace.emit)
+        except Cancelled:
+            self.close("cancelled", f"{STOPPED} during verification; {prop.op} on {target} stays as it is "
+                                    "(stop and undo reverts it)", prop.evidence_ids)
+            return "cancelled", True
         self.res.verify, self.res.red = outcome.as_dict(), outcome.red
         if outcome.status == "resolved":
             self.close("resolved", f"{prop.op} on {target}; verified: {outcome.check.detail}", prop.evidence_ids)

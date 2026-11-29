@@ -7,7 +7,8 @@ from __future__ import annotations
 
 from nightshift_agent.incident import Result
 
-_LABEL = {"resolved": "Resolved", "escalated": "Escalation", "no_action": "Closed without action"}
+_LABEL = {"resolved": "Resolved", "escalated": "Escalation", "no_action": "Closed without action",
+          "cancelled": "Stopped by the kill switch"}
 
 
 def subject(res: Result) -> str:

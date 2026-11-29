@@ -45,3 +45,10 @@ One line per work session. Times are Malaysia time (UTC+8).
   model corrected it, `throttle_process` pid 9 at 30 %, `cpu_below` passed (5 probes over 30 s, 38-42 %), resolved,
   report mail in Mailpit, 0 human steps, trace 18 lines `verify-trace` OK. LLM spend for the four runs: 0.0055 USD.
   140 unit tests.
+- 2026-11-29 17:25: P4 kill switch + no-LLM mode (ADR 0007). Agent `killswitch.py` (STOP file, cancel event,
+  `POST /halt`), `POST /stop` + `GET /status`, no resume route; actuator `POST /halt {undo}` reverts the current
+  incident newest first without a lease (runner bug found: undo under HALT was killed; fixed with `during_halt`).
+  CLI `./nightshift stop [--undo] | resume | incidents`. `OfflinePlanner` + `config/playbook.toml`.
+  `scripts/e2e.sh cpu crash stop` (offline, project `nightshift`): rc 0 in 148 s incl. build; cpu = restart_service,
+  cpu stayed 96.4 %, undone, escalated; crash = rollback_config to v2, 3/3 health probes, resolved; stop/resume OK.
+  156 unit tests.

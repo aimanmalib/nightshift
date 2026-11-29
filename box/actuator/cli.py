@@ -1,7 +1,8 @@
 """Box-side actuator CLI, run as root inside the box (`docker compose exec nightshift-box python -m actuator.cli`).
 
-`resume` is the only way out of a HALT (PRD 4.8): the agent has no route to it. `call` talks to the local actuator
-with the box's own token (used by the end-to-end tests and the host CLI); the token is never printed.
+`resume` is the only way out of a HALT (PRD 4.8): the agent has no route to it. `stop [--undo]` is the host's
+`./nightshift stop`: HALT, and in undo mode revert the current incident in reverse order without a lease. `call`
+talks to the local actuator with the box's own token (end-to-end tests, host CLI); the token is never printed.
 """
 
 from __future__ import annotations
@@ -42,14 +43,36 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--lease", default=None)
     r = sub.add_parser("resume", help="clear a HALT (root in the box only)")
     r.add_argument("--by", default="operator")
+    st = sub.add_parser("stop", help="HALT the actuator; --undo also reverts the current incident (no lease needed)")
+    st.add_argument("--undo", action="store_true")
+    st.add_argument("--by", default="operator")
     args = ap.parse_args(argv)
     if args.cmd == "resume":
         s = config.load()
         State(s.state_dir, float(s.policy["lease"]["ttl_s"])).resume(args.by)
         print("actuator: resumed; the agent may ask for a new lease")
         return 0
+    if args.cmd == "stop":
+        return _stop(args.undo, args.by)
     status, body = call(args.method, args.path, json.loads(args.body) if args.body else None, args.lease)
     print(json.dumps({"status": status, "body": body}))
+    return 0
+
+
+def _stop(undo: bool, by: str) -> int:
+    """Ask the actuator server to halt (it holds the running operations, so only it can kill them). When the server
+    does not answer, write the halt flag and run the undo from this process instead: the stop still lands."""
+    try:
+        status, out = call("POST", "/halt", {"reason": f"stop by {by}", "undo": undo, "by": by})
+    except OSError:
+        status, out = 0, {}
+    if status != 200:
+        from actuator import app
+
+        out = {**app.halt_box(app.Runtime(config.load()), f"stop by {by}", undo, by), "server": "unreachable"}
+    for u in (out.get("undo") or {}).get("undone", []):
+        print(f"undo {u.get('undo_op', '?')} of {u['action_id']}: {u['status']}", file=sys.stderr)
+    print(json.dumps(out))
     return 0
 
 

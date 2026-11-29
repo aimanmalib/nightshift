@@ -16,7 +16,9 @@ from nightshift_agent.config import load_prices, read_toml
 from nightshift_agent.incident import Deps, Result, run_incident
 from nightshift_agent.intake import Intake
 from nightshift_agent.journal import Journal
+from nightshift_agent.killswitch import KillSwitch
 from nightshift_agent.llm import AnthropicPlanner, LLMError, Planner
+from nightshift_agent.playbook import OfflinePlanner
 from nightshift_agent.spend import Ledger
 
 log = logging.getLogger("nightshift")
@@ -33,8 +35,11 @@ def llm_mode(agent_cfg: dict) -> str:
 
 
 def build_planner(agent_cfg: dict, test_ops: bool) -> Planner | None:
-    if llm_mode(agent_cfg) != "anthropic":
-        return None    # the OpenAI-compatible adapter and the no-LLM playbook are separate slices
+    mode = llm_mode(agent_cfg)
+    if mode == "offline":
+        return OfflinePlanner(read_toml("playbook"))
+    if mode != "anthropic":
+        return None    # the OpenAI-compatible adapter is optional (PRD 4.12) and not built yet: escalate
     system = (PROMPTS / "system.md").read_text()
     try:
         return AnthropicPlanner(agent_cfg["llm"], load_prices(), Ledger.from_config(agent_cfg), system,
@@ -50,11 +55,14 @@ class Runtime:
         self.test_ops = os.environ.get("NIGHTSHIFT_TEST_OPS") == "1"
         self.actuator = Actuator.from_env(self.cfg)
         self.intake = Intake(self.cfg["intake"])
+        self.kill = KillSwitch(os.environ.get("NIGHTSHIFT_STOP_FILE") or self.cfg["killswitch"]["stop_file"],
+                               self.actuator)
         self.deps = Deps(
             agent_cfg=self.cfg, policy=read_toml("policy"), planner=build_planner(self.cfg, self.test_ops),
             actuator=self.actuator,
             journal=Journal(os.environ.get("NIGHTSHIFT_JOURNAL") or self.cfg["journal"]["path"]),
-            trace_dir=os.environ.get("NIGHTSHIFT_TRACE_DIR") or self.cfg["trace"]["dir"], test_ops=self.test_ops)
+            trace_dir=os.environ.get("NIGHTSHIFT_TRACE_DIR") or self.cfg["trace"]["dir"], test_ops=self.test_ops,
+            cancelled=self.kill.stopped)
         self.inbox = mail.Inbox(os.environ.get("MAILPIT_URL", "http://nightshift-mail:8025"),
                                 self.cfg["mail"]["oncall"])
         self.results: deque[Result] = deque(maxlen=100)
@@ -63,11 +71,14 @@ class Runtime:
 
     def start(self) -> None:
         self.inbox.mark_all_seen()
-        for target in (self._work, self._poll_mail, self._sweep):
+        for target in (self._work, self._poll_mail, self._sweep, self._watch_stop):
             threading.Thread(target=target, daemon=True, name=target.__name__).start()
 
     def _work(self) -> None:
         while not self.stopping.is_set():
+            if self.kill.stopped():          # intake keeps queueing; nothing is acted on until resumed (PRD 4.8)
+                self.stopping.wait(1.0)
+                continue
             job = self.intake.next_job(1.0)
             if job is None:
                 continue
@@ -99,3 +110,8 @@ class Runtime:
             except (ActuatorError, ActuatorRefused):
                 continue
             self.intake.sweep(list(data.get("active_alerts") or []))
+
+    def _watch_stop(self) -> None:
+        every = float(self.cfg["killswitch"]["watch_s"])
+        while not self.stopping.wait(every):
+            self.kill.poll()

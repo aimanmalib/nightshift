@@ -37,7 +37,7 @@ class Actuator:
             resp = self.http.request(method, path, json=json, headers=headers)
         except httpx.HTTPError as exc:
             raise ActuatorError(f"actuator unreachable or timed out: {type(exc).__name__}") from exc
-        if resp.status_code in (403, 404, 422):
+        if resp.status_code in (403, 404, 422, 423):   # 423 = halted
             try:
                 detail = resp.json().get("detail")
             except ValueError:
@@ -66,5 +66,5 @@ class Actuator:
         out = self._call("POST", "/undo", json={"action_id": action_id}, lease=lease)
         return out.get("status") == "done", str(out.get("result") or out.get("error") or out.get("status"))
 
-    def halt(self, reason: str) -> dict:
-        return self._call("POST", "/halt", json={"reason": reason})
+    def halt(self, reason: str, undo: bool = False, by: str = "agent") -> dict:
+        return self._call("POST", "/halt", json={"reason": reason, "undo": undo, "by": by})

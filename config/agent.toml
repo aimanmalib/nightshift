@@ -26,6 +26,10 @@ max_usd = 0.50
 [actuator]
 timeout_s = 30
 
+[killswitch]                      # PRD 4.8: the file stops the agent; only ./nightshift resume removes it
+stop_file = "/run/nightshift/STOP"   # NIGHTSHIFT_STOP_FILE overrides (tests)
+watch_s = 1
+
 [report]
 report_at = "07:00"               # box local time, morning report
 

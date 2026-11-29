@@ -1,6 +1,7 @@
 """Agent HTTP server: health, intake endpoints (`POST /alerts`, `POST /voicemail`) and incident results.
 The worker starts with the app unless `NIGHTSHIFT_WORKER=0` (unit tests) or no actuator token is set.
-The dashboard and SSE arrive in a later slice.
+`POST /stop` is the kill switch (PRD 4.8). There is deliberately no resume route: only `./nightshift resume`
+(box CLI as root, then the host removes the STOP file) lets the agent work again. The dashboard and SSE come later.
 """
 
 from __future__ import annotations
@@ -59,6 +60,20 @@ def alerts(alert: Annotated[dict, Body()]) -> dict:
 def voicemail(transcript: Annotated[str, Body(embed=True, max_length=20000)],
               caller: Annotated[str, Body(embed=True, max_length=200)] = "") -> dict:
     return _runtime().intake.voicemail(transcript, caller)
+
+
+@app.post("/stop")
+def stop(undo: Annotated[bool, Body(embed=True)] = False,
+         by: Annotated[str, Body(embed=True, max_length=64)] = "api") -> dict:
+    """Stop everything now; `undo: true` also reverts the current incident in the box, newest action first."""
+    return _runtime().kill.stop(by, undo)
+
+
+@app.get("/status")
+def status() -> dict:
+    rt = _runtime()
+    return {"stopped": rt.kill.stopped(), "stop": rt.kill.last, "llm": llm_mode(), "current": rt.current,
+            "queued": len(rt.intake.queue)}
 
 
 @app.get("/incidents")

@@ -16,6 +16,10 @@ Read = Callable[[str, dict], dict]          # (read op, args) -> actuator read r
 Undo = Callable[[str], tuple[bool, str]]    # actuator action id -> (ok, detail)
 
 
+class Cancelled(Exception):
+    """Raised by a verify wait when the kill switch is pressed (incident.py)."""
+
+
 @dataclass
 class CheckResult:
     ok: bool
@@ -119,6 +123,8 @@ def verify_or_undo(incident_id: str, spec: ops.VerifySpec, checker: Checker, jou
     emit = emit or (lambda *a, **k: None)
     try:
         result = checker.run(spec)
+    except Cancelled:
+        raise                    # the kill switch: no verdict and no undo with a revoked lease
     except Exception as exc:  # noqa: BLE001 (a read that fails is a failed check, never a pass)
         result = CheckResult(False, spec.check, f"check could not run: {exc}")
     emit("verify", check=spec.model_dump(), ok=result.ok, detail=result.detail)

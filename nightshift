@@ -6,6 +6,10 @@
 #   status   show the containers of this project
 #   chaos K  break the box on purpose: cpu cpu-cron disk disk-cache crash leak reset status [--for SECONDS]
 #   world    show what the box watchdog sees right now (active alerts, last sample)
+#   stop     kill switch: halt the actuator (running operations are killed) and stop the agent
+#            stop --undo also reverts the current incident, newest action first
+#   resume   the only way out of a stop (runs as root inside the box; the agent cannot resume itself)
+#   incidents  print the agent's incident results as JSON
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -109,6 +113,32 @@ cmd_chaos() {
 
 cmd_world() { box_exec cat /run/watchdog/state.json; }
 
+agent_exec() { compose exec -T nightshift-agent "$@"; }
+
+cmd_stop() {
+  local undo=()
+  case "$*" in
+    "") ;;
+    --undo) undo=(--undo) ;;
+    *) die "usage: ./nightshift stop [--undo]" ;;
+  esac
+  # The hands first: HALT in the box kills running operations and revokes leases even if the agent is stuck.
+  box_exec python -m actuator.cli stop "${undo[@]}" --by cli
+  agent_exec python -m nightshift_agent.killswitch set || say "note: the agent did not answer; the box is halted anyway"
+  say "Stopped. Nothing acts until ./nightshift resume"
+}
+
+cmd_resume() {
+  box_exec python -m actuator.cli resume --by cli
+  agent_exec python -m nightshift_agent.killswitch clear
+  say "Resumed. The agent picks up queued alerts within a few seconds."
+}
+
+cmd_incidents() {
+  running || die "the sandbox is not running; start it with ./nightshift up"
+  agent_exec python -c "import json, urllib.request as u; print(json.dumps(json.load(u.urlopen('http://127.0.0.1:8080/incidents', timeout=5)), indent=1))"
+}
+
 cmd_doctor() {
   local bad=0
   check() {  # check OK|FAIL message [fix]
@@ -137,7 +167,7 @@ cmd_doctor() {
   return "$bad"
 }
 
-usage() { sed -n '2,8p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 case "${1:-help}" in
   up) cmd_up ;;
@@ -146,6 +176,9 @@ case "${1:-help}" in
   status) cmd_status ;;
   chaos) shift; cmd_chaos "$@" ;;
   world) cmd_world ;;
+  stop) shift; cmd_stop "$@" ;;
+  resume) cmd_resume ;;
+  incidents) cmd_incidents ;;
   init-env) init_env ;;  # used by tests and CI: prepare .env without starting anything
   help|-h|--help) usage ;;
   *) usage; exit 2 ;;

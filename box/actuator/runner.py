@@ -18,8 +18,10 @@ from actuator.state import Running, State
 BOX_DIR = Path(__file__).resolve().parent.parent
 
 
-def run(state: State, action_id: str, kind: str, op: str, args: dict, ctx: dict, timeout_s: float) -> dict:
-    """kind = "effect" or "undo". Returns {"status": done|failed|cancelled, ...}."""
+def run(state: State, action_id: str, kind: str, op: str, args: dict, ctx: dict, timeout_s: float,
+        during_halt: bool = False) -> dict:
+    """kind = "effect" or "undo". Returns {"status": done|failed|cancelled, ...}.
+    `during_halt` is only for the undo that "stop and undo" runs after the HALT (PRD 4.8)."""
     env = {**os.environ, "PYTHONPATH": str(BOX_DIR)}
     proc = subprocess.Popen(  # noqa: S603 (our own interpreter and module)
         [sys.executable, "-m", "actuator.runner"], cwd=BOX_DIR, env=env, start_new_session=True,
@@ -27,7 +29,7 @@ def run(state: State, action_id: str, kind: str, op: str, args: dict, ctx: dict,
     run_rec = Running(action_id, op, proc, time.time())
     with state.lock:
         state.running[action_id] = run_rec
-    if state.halted():  # HALT landed between the policy check and the spawn
+    if state.halted() and not during_halt:  # HALT landed between the policy check and the spawn
         state.halt("halt already set")
     try:
         out, err = proc.communicate(json.dumps({"kind": kind, "op": op, "args": args, "ctx": ctx}), timeout=timeout_s)

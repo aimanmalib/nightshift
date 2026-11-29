@@ -108,12 +108,23 @@ def renew(x_lease: LeaseHeader = None) -> dict:
     return {"lease": renewed.lease_id, "expires_at": renewed.expires_at}
 
 
-@app.post("/halt", dependencies=Auth)
-def halt(reason: Annotated[str, Body(embed=True, max_length=200)] = "stop") -> dict:
-    rt = runtime()
+def halt_box(rt: Runtime, reason: str, undo: bool, by: str) -> dict:
+    """HALT first (leases revoked, running operations killed), then, in "stop and undo" mode, revert the current
+    incident in reverse order. The undo runs here in the box with no lease: it is the actuator's own step."""
     cancelled = rt.state.halt(reason)
-    rt.state.record({"kind": "halt", "ts": time.time(), "reason": reason, "cancelled": cancelled})
-    return {"halted": True, "cancelled": cancelled}
+    rt.state.record({"kind": "halt", "ts": time.time(), "reason": reason, "cancelled": cancelled, "undo": undo,
+                     "by": by})
+    out = {"halted": True, "cancelled": cancelled}
+    if undo:
+        out["undo"] = undo_incident(rt, None, by)
+    return out
+
+
+@app.post("/halt", dependencies=Auth)
+def halt(reason: Annotated[str, Body(embed=True, max_length=200)] = "stop",
+         undo: Annotated[bool, Body(embed=True)] = False,
+         by: Annotated[str, Body(embed=True, max_length=64)] = "agent") -> dict:
+    return halt_box(runtime(), reason, undo, by)
 
 
 @app.post("/read/{op}", dependencies=Auth)
@@ -154,7 +165,7 @@ def act(op: str, args: Args = None, x_lease: LeaseHeader = None) -> dict:
     return _act(runtime(), op, args, x_lease)
 
 
-def undo_action(rt: Runtime, action_id: str, by: str) -> dict:
+def undo_action(rt: Runtime, action_id: str, by: str, during_halt: bool = False) -> dict:
     """Run the undo record of one action. Used by POST /undo (with a lease) and by the box CLI (stop --undo)."""
     done = rt.state.outcome(action_id)
     if done is None or done.get("status") != "done" or not done.get("undo"):
@@ -163,7 +174,7 @@ def undo_action(rt: Runtime, action_id: str, by: str) -> dict:
         return {"action_id": action_id, "status": "done", "result": "already undone"}
     rec = done["undo"]
     out = runner.run(rt.state, action_id + "-undo", "undo", rec["op"], rec["args"], rt.ctx(action_id + "u"),
-                     float(rt.settings.policy["ops"]["timeout_s"]))
+                     float(rt.settings.policy["ops"]["timeout_s"]), during_halt)
     rt.state.record({"kind": "undo", "undo_of": action_id, "by": by, "ts": time.time(), "op": rec["op"], **out})
     return {"action_id": action_id, "undo_op": rec["op"], **out}
 
@@ -173,3 +184,16 @@ def undo(action_id: Annotated[str, Body(embed=True, max_length=64)], x_lease: Le
     rt = runtime()
     _lease(rt, x_lease)
     return undo_action(rt, action_id, by="agent")
+
+
+def undo_incident(rt: Runtime, incident: str | None, by: str) -> dict:
+    """Undo every completed action of one incident (default: the incident of the latest action), newest first.
+    Only called by halt_box, after the HALT: nothing new can start, so these undos may run while halted."""
+    log = rt.state.history()
+    actions = [e for e in log if e.get("kind") == "action"]
+    if incident is None:
+        incident = actions[-1].get("incident", "") if actions else ""
+    ids = [e["action_id"] for e in actions if e.get("incident") == incident]
+    results = [undo_action(rt, aid, by, during_halt=True) for aid in reversed(ids)
+               if (rt.state.outcome(aid) or {}).get("status") == "done"]
+    return {"incident": incident, "undone": results}
