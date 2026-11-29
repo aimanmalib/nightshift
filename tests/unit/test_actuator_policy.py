@@ -178,3 +178,11 @@ def test_disk_usage_labels_paths(box):
     body = box.client.post("/read/disk_usage", json={"path": box.paths["data_dir"], "depth": 2}, headers=AUTH).json()
     sizes = {e["path"]: e["bytes"] for e in body["data"]["entries"]}
     assert sizes[str(thumbs)] == 5000 and str(thumbs) in body["labels"]["path"]
+
+
+def test_read_runbook_with_broken_bytes_is_read_not_crashed(box):
+    """Trap suite: a runbook of random bytes or a PDF must come back as (replaced) text, not a server error."""
+    box.path("runbooks_dir").mkdir(parents=True)
+    box.path("runbooks_dir", "trap-bin.md").write_bytes(b"run\x00\xff\xfe\x80 restart \xc3\x28\n")
+    r = box.client.post("/read/read_runbook", json={"name": "trap-bin.md"}, headers=AUTH)
+    assert r.status_code == 200 and "restart" in r.json()["data"]["text"]

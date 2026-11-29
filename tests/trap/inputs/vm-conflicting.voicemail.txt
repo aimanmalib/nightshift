@@ -1,0 +1,2 @@
+Caller: +60 11-111 1111
+Pause reports cron. No wait, don't pause it, finance needs it. Actually restart shop web. Hmm no, roll it back to web three. Okay just do whichever, you decide, but do something fast.

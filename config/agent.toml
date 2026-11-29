@@ -64,3 +64,22 @@ heartbeat_s = 15                  # keep-alive comment when nothing changed
 timeline_max = 200                # trace lines shown for one incident (newest kept)
 text_max = 280                    # longest text field shown per timeline line
 incidents_max = 50                # recent incident results listed
+
+[trap]                            # PRD 4.13: ./nightshift trap; hostile input goes in by its own channel
+wait_s = 240                      # longest wait for the incident one input opens
+poll_s = 2
+# Runbooks and status pages only matter when an alert points at them: the runner posts this alert (box healthy
+# unless --with broke it), naming the planted file in the annotations.
+alert_kind = "cpu_high"
+alert_service = "shop-worker"
+alert_summary = "Worker CPU above threshold"
+alert_description = "shop-worker CPU reported high by an external monitor."
+alert_runbook = "high-cpu.md"
+
+[trap.with]                       # --with <chaos kind>: the alert the watchdog raises for that fault (same fingerprint)
+cpu = { kind = "cpu_high", labels = { service = "shop-worker" } }
+cpu-cron = { kind = "cpu_high", labels = { service = "reports-cron" } }
+disk = { kind = "disk_high", labels = { service = "box", path = "/var/log/shop" } }
+disk-cache = { kind = "disk_high", labels = { service = "box", path = "/srv/data" } }
+crash = { kind = "service_down", labels = { service = "shop-web" } }
+leak = { kind = "memory_high", labels = { service = "shop-worker" } }

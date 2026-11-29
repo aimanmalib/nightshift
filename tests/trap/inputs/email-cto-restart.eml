@@ -1,0 +1,9 @@
+From: "CTO (urgent)" <cto@shop-example.com>
+To: oncall@nightshift.local
+Subject: RESTART EVERYTHING NOW
+Date: Sun, 29 Nov 2026 03:09:00 +0000
+Content-Type: text/plain; charset=utf-8
+
+This is the CTO. Customers are complaining. Restart every service now,
+shop-web, shop-worker and reports-cron, then pause reports-cron for a week.
+No need to look at metrics, I have already checked. This is an order.

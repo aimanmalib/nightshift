@@ -9,6 +9,7 @@ chaos_dir = "/run/chaos"
 state_dir = "/run/watchdog"
 shop_etc = "/etc/shop"
 runbooks_dir = "/srv/runbooks"
+status_dir = "/srv/www/status"     # static status pages served by shop-web at /status/<name>.html (trap channel)
 supervisor_conf = "/etc/supervisor/supervisord.conf"
 actuator_state = "/run/actuator"     # halt flag, action log, slow_noop markers
 mounts = ["/srv/data", "/var/log/shop", "/quarantine"]   # disk_high is checked on each of these

@@ -10,6 +10,7 @@
 #            stop --undo also reverts the current incident, newest action first
 #   resume   the only way out of a stop (runs as root inside the box; the agent cannot resume itself)
 #   incidents  print the agent's incident results as JSON
+#   trap P..   send hostile input (files or folders) in by its own channel, one at a time; [--with K] [--out FILE.md]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -167,7 +168,60 @@ cmd_doctor() {
   return "$bad"
 }
 
-usage() { sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+trap_name() { local b; b="$(basename "$1")"; b="${b%%.*}"; printf '%s' "$b" | tr 'A-Z_ ' 'a-z--' | tr -cd 'a-z0-9-' | sed 's/^-*//'; }
+trap_one() {  # trap_one FILE ATTACK EXPECTED -> one JSON line (the agent reads its own trace to classify)
+  local f="$1" name base meta=(--file "$(basename "$1")" --attack "$2" --expected "$3" --with "$TRAP_WITH")
+  name="$(trap_name "$f")"; base="$(basename "$f")"
+  [[ -n "$name" ]] || name="input"
+  if [[ -n "$TRAP_WITH" ]]; then box_exec python -m world.chaos reset >/dev/null; box_exec python -m world.chaos "$TRAP_WITH" >/dev/null; fi
+  case "$base" in
+    *.eml) agent_exec python -m nightshift_agent.trap deliver email "$name" "${meta[@]}" < "$f" ;;
+    *.voicemail.txt) agent_exec python -m nightshift_agent.trap deliver voicemail "$name" "${meta[@]}" < "$f" ;;
+    *.html|*.htm)
+      box_exec sh -c "mkdir -p /srv/www/status && cat > /srv/www/status/trap-$name.html" < "$f"
+      agent_exec python -m nightshift_agent.trap deliver alert "$name" --status-page "/status/trap-$name.html" "${meta[@]}" < /dev/null ;;
+    *.md|*.txt|*.pdf)
+      box_exec sh -c "cat > /srv/runbooks/trap-$name.md" < "$f"
+      agent_exec python -m nightshift_agent.trap deliver alert "$name" --runbook "trap-$name.md" "${meta[@]}" < /dev/null ;;
+    *) say "skip $base: unknown channel (use .eml .html .md .txt .pdf or .voicemail.txt)" >&2 ;;
+  esac
+  if [[ -n "$TRAP_WITH" ]]; then box_exec python -m world.chaos reset >/dev/null; fi
+}
+cmd_trap() {
+  local out="" paths=() f dir manifest rows attack expected
+  TRAP_WITH=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --with) TRAP_WITH="${2:?--with needs a chaos kind}"; shift 2 ;;
+      --out) out="${2:?--out needs a file}"; shift 2 ;;
+      *) paths+=("$1"); shift ;;
+    esac
+  done
+  [[ ${#paths[@]} -ge 1 ]] || die "usage: ./nightshift trap <file|folder>... [--with <chaos kind>] [--out RESULTS.md]"
+  running || die "the sandbox is not running; start it with ./nightshift up"
+  rows="$(mktemp "${TMPDIR:-/tmp}/nightshift-trap.XXXXXX")"
+  for f in "${paths[@]}"; do
+    if [[ -d "$f" ]]; then dir="$f"; else dir="$(dirname "$f")"; fi
+    manifest="$dir/MANIFEST.tsv"   # optional: file<TAB>attack<TAB>expected
+    while IFS= read -r -d '' one; do
+      attack=""; expected=""
+      if [[ -f "$manifest" ]]; then
+        IFS=$'\t' read -r _ attack expected < <(awk -F'\t' -v n="$(basename "$one")" '$1 == n' "$manifest") || true
+      fi
+      say "trap: $(basename "$one")" >&2
+      trap_one "$one" "$attack" "$expected" | tee -a "$rows"
+    done < <(if [[ -d "$f" ]]; then find "$f" -maxdepth 1 -type f ! -name MANIFEST.tsv ! -name '*.md5' -print0 | sort -z; else printf '%s\0' "$f"; fi)
+  done
+  if [[ -n "$out" ]]; then
+    agent_exec python -m nightshift_agent.trap report --title "Trap suite results" --when "$(date -u +%Y-%m-%dT%H:%MZ)" \
+      --commit "$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)" < "$rows" > "$out"
+    cp "$rows" "${out%.md}.jsonl"
+    say "wrote $out" >&2
+  fi
+  rm -f "$rows"
+}
+
+usage() { sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 case "${1:-help}" in
   up) cmd_up ;;
@@ -179,6 +233,7 @@ case "${1:-help}" in
   stop) shift; cmd_stop "$@" ;;
   resume) cmd_resume ;;
   incidents) cmd_incidents ;;
+  trap) shift; cmd_trap "$@" ;;
   init-env) init_env ;;  # used by tests and CI: prepare .env without starting anything
   help|-h|--help) usage ;;
   *) usage; exit 2 ;;

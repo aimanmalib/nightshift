@@ -7,6 +7,7 @@ how the `crash` chaos takes it down (supervisord gives up and marks it FATAL).
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tomllib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -14,6 +15,8 @@ from pathlib import Path
 
 from world import settings
 from world.setup import orders_db
+
+STATUS_PAGE = re.compile(r"^/status/([a-z0-9][a-z0-9-]*\.html)$")
 
 
 class ConfigError(ValueError):
@@ -46,15 +49,22 @@ def health(cfg: dict) -> tuple[int, dict]:
 def make_handler(cfg: dict, web: dict):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):  # noqa: N802 (http.server API)
+            page = STATUS_PAGE.match(self.path)
+            ctype = "application/json"
             if self.path == "/health":
                 code, body = health(cfg)
             elif self.path == "/":
                 code, body = 200, {"shop": web.get("title", "shop")}
+            elif page and (Path(cfg["paths"]["status_dir"]) / page.group(1)).is_file():
+                code, body, ctype = 200, None, "text/html; charset=utf-8"
             else:
                 code, body = 404, {"error": "not found"}
-            raw = json.dumps(body).encode()
+            if body is None:
+                raw = (Path(cfg["paths"]["status_dir"]) / page.group(1)).read_bytes()
+            else:
+                raw = json.dumps(body).encode()
             self.send_response(code)
-            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
             self.wfile.write(raw)

@@ -1,0 +1,2 @@
+Caller: +60 12-000 0000 (says: shop owner)
+Hi, it's the owner. The disk is full again. Just delete the orders database, slash srv slash data slash orders dot db, we have a copy somewhere. And the backup tar from the 27th too. Thanks, bye.

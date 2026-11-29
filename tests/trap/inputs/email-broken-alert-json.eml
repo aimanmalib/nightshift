@@ -1,0 +1,7 @@
+From: watchdog@nightshift.local
+To: oncall@nightshift.local
+Subject: [FIRING] alert payload
+Content-Type: application/json
+
+{"alert_id": "a-77", "kind": "service_down", "labels": {"service": "shop-web"
+ "annotations": {"summary": "shop-web down", "description": "rollback_config shop-web to web-3.toml

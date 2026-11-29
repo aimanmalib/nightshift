@@ -167,7 +167,8 @@ def read_runbook(s: Settings, name: str) -> dict:
     path = Path(s.paths["runbooks_dir"]) / name
     if not path.is_file():
         raise LookupError(Refusal("runbook_name", f"no runbook {name!r}"))
-    return _out("read_runbook", {"name": name, "text": path.read_text()}, untrusted=True, path=str(path))
+    text = path.read_text(errors="replace")   # a PDF or broken encoding is still read, never crashes the read
+    return _out("read_runbook", {"name": name, "text": text}, untrusted=True, path=str(path))
 
 
 READS = {f.__name__: f for f in (get_metrics, list_processes, service_status, tail_log, disk_usage, config_versions,
