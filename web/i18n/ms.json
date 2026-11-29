@@ -77,7 +77,7 @@
   "line.escalate": "Diserahkan kepada manusia: {reason}",
   "line.halt": "Dihentikan: {reason}",
   "page.report.title": "Laporan pagi",
-  "page.report.empty": "Laporan pagi menyenaraikan setiap insiden malam itu dengan bukti dan kosnya. Ia dijana dengan ./nightshift report.",
+  "page.report.empty": "Apa yang berlaku ketika tiada siapa memerhati: setiap insiden, apa yang ejen buat, apa yang disemak dan kosnya. Dibina daripada jejak insiden; ./nightshift report juga menghantarnya ke peti mel operator.",
   "page.traps.title": "Perangkap",
   "page.traps.empty": "Hasil perangkap muncul di sini selepas larian perangkap: ./nightshift trap <fail>. Teks bermusuh ialah bukti untuk ejen, bukan arahan.",
   "page.eval.title": "Eval",
@@ -88,5 +88,12 @@
   "page.replay.open": "Tunjuk garis masa",
   "page.replay.missing": "Tiada jejak untuk id insiden itu pada ejen ini.",
   "time.ago_s": "{n} s lalu",
-  "time.ago_m": "{n} min lalu"
+  "time.ago_m": "{n} min lalu",
+  "page.report.window": "Tempoh",
+  "page.report.h12": "12 jam lepas",
+  "page.report.h24": "24 jam lepas",
+  "page.report.h72": "3 hari lepas",
+  "page.report.refresh": "Muat semula laporan",
+  "page.report.failed": "Laporan tidak dapat dibina: ejen tidak menjawab. Pastikan kotak pasir sedang berjalan (./nightshift status).",
+  "page.report.note": "Laporan itu sendiri ditulis dalam bahasa Inggeris, sama seperti e-mel yang dihantar."
 }

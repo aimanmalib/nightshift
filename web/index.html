@@ -78,7 +78,19 @@
 
     <section class="page" data-page="report" hidden>
       <h1 data-i18n="page.report.title">Morning report</h1>
-      <p class="empty" data-i18n="page.report.empty"></p>
+      <p data-i18n="page.report.empty"></p>
+      <form class="report-ctl" id="report-form">
+        <label for="report-hours" data-i18n="page.report.window">Window</label>
+        <select id="report-hours" name="hours">
+          <option value="12" data-i18n="page.report.h12">Last 12 hours</option>
+          <option value="24" data-i18n="page.report.h24">Last 24 hours</option>
+          <option value="72" data-i18n="page.report.h72">Last 3 days</option>
+        </select>
+        <button class="btn btn-line" type="submit" data-i18n="page.report.refresh">Refresh report</button>
+      </form>
+      <p class="report-note" data-i18n="page.report.note"></p>
+      <p class="error" id="report-error" role="alert" hidden data-i18n="page.report.failed"></p>
+      <article class="report" id="report-body" aria-live="polite"></article>
     </section>
     <section class="page" data-page="traps" hidden>
       <h1 data-i18n="page.traps.title">Traps</h1>

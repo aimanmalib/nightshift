@@ -16,7 +16,7 @@ COPY nightshift_agent/ /opt/app/nightshift_agent/
 COPY prompts/ /opt/app/prompts/
 COPY web/ /opt/app/web/
 
-# Journal, traces and the spend ledger live in the container's own state dir (never on the host).
+# Journal, traces and the spend ledger live in this state dir: a named compose volume, not a host folder (ADR 0010).
 # /run/nightshift holds the kill switch STOP file (PRD 4.8).
 RUN useradd --system --uid 10001 --home-dir /opt/app nightshift \
  && mkdir -p /var/lib/nightshift /run/nightshift && chown nightshift /var/lib/nightshift /run/nightshift

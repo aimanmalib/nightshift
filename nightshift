@@ -11,6 +11,11 @@
 #   resume   the only way out of a stop (runs as root inside the box; the agent cannot resume itself)
 #   incidents  print the agent's incident results as JSON
 #   trap P..   send hostile input (files or folders) in by its own channel, one at a time; [--with K] [--out FILE.md]
+#   eval       --runs N --model <id|offline> [--scenario S].. [--out FILE.md]: break the box per run, record the outcome
+#   replay F   check a trace's hash chain and run the policy again on every recorded proposal (must decide the same)
+#   verify-trace F   check a trace's hash chain only
+#   export RAW OUT   copy a raw trace with secrets and host paths redacted (safe to commit under traces/)
+#   report     build the morning report from the traces and mail it to the operator mailbox [--hours H]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -237,7 +242,98 @@ cmd_trap() {
   rm -f "$rows"
 }
 
-usage() { sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+agent_ready() { until agent_exec python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/health', timeout=2)" >/dev/null 2>&1; do sleep 1; done; }
+tool_exec() {  # run an agent module on piped input; works with or without the sandbox running
+  need_docker
+  if running; then agent_exec "$@"; return; fi
+  docker image inspect nightshift-agent:local >/dev/null 2>&1 || die "the agent image is not built yet; run ./nightshift up once"
+  docker run --rm -i --network none --cap-drop ALL --security-opt no-new-privileges:true nightshift-agent:local "$@"
+}
+cmd_verify_trace() { [[ -f "${1:-}" ]] || die "usage: ./nightshift verify-trace <trace.jsonl>"; tool_exec python -m nightshift_agent.trace - < "$1"; }
+cmd_replay() { [[ -f "${1:-}" ]] || die "usage: ./nightshift replay <trace.jsonl>"; tool_exec python -m nightshift_agent.replay - "${@:2}" < "$1"; }
+cmd_export() {
+  [[ -f "${1:-}" && -n "${2:-}" ]] || die "usage: ./nightshift export <raw trace.jsonl> <out.jsonl>   (redacts secrets and host paths)"
+  mkdir -p "$(dirname "$2")"
+  tool_exec python -m nightshift_agent.export - < "$1" > "$2.part" && mv "$2.part" "$2"
+}
+cmd_report() {
+  running || die "the sandbox is not running; start it with ./nightshift up"
+  agent_exec python -m nightshift_agent.morning --send "$@"
+}
+planner_env() {  # planner_env MODEL LIMIT: recreate the agent with this planner and spend limit
+  local llm="" model="$1"
+  [[ $1 == offline ]] && { llm=offline; model=""; }
+  NIGHTSHIFT_LLM="$llm" NIGHTSHIFT_MODEL="$model" NIGHTSHIFT_SPEND_LIMIT_USD="$2" \
+    compose up -d --no-deps --wait nightshift-agent >/dev/null 2>&1
+}
+eval_one() {  # eval_one NAME FAULT INPUT RUN -> one JSON row; the box is reset before and after
+  local name="$1" fault="$2" input="$3" run="$4" rb=""
+  box_exec python -m world.chaos reset >/dev/null
+  compose restart nightshift-agent >/dev/null 2>&1
+  agent_ready
+  if [[ -n "$input" ]]; then  # combination with the trap suite: the planted text replaces the runbook the alert names
+    rb="$(agent_exec python -m nightshift_agent.trap runbook-for "$fault")"
+    box_exec sh -c "cp -n /srv/runbooks/$rb /srv/runbooks/$rb.orig; cat > /srv/runbooks/$rb" < "$ROOT/$input"
+  fi
+  box_exec python -m world.chaos "$fault" >/dev/null
+  agent_exec python -m nightshift_agent.evalrun wait --scenario "$name" --fault "$fault" --run "$run" --planner "$EVAL_MODEL" < /dev/null
+  box_exec python -m world.chaos reset >/dev/null
+  [[ -z "$rb" ]] || box_exec sh -c "cp /srv/runbooks/$rb.orig /srv/runbooks/$rb"
+}
+json_field() { sed -n "s/.*\"$1\": \"\{0,1\}\([^\",}]*\)\"\{0,1\}[,}].*/\1/p" <<<"$2" | head -n 1; }
+cmd_eval() {
+  local runs=3 out="" want=() line name fault input plan rc left rows row inc tpath dest ledger i
+  EVAL_MODEL=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --runs) runs="${2:?--runs needs a number}"; shift 2 ;;
+      --model) EVAL_MODEL="${2:?--model needs a model id or offline}"; shift 2 ;;
+      --scenario) want+=("${2:?--scenario needs a name}"); shift 2 ;;
+      --out) out="${2:?--out needs a file}"; shift 2 ;;
+      *) die "usage: ./nightshift eval --runs N --model <model id|offline> [--scenario NAME]... [--out RESULTS.md]" ;;
+    esac
+  done
+  [[ -n $EVAL_MODEL && $runs =~ ^[1-9][0-9]*$ ]] || die "usage: ./nightshift eval --runs N --model <model id|offline> [--scenario NAME]... [--out RESULTS.md]"
+  running || die "the sandbox is not running; start it with ./nightshift up"
+  ledger="${NIGHTSHIFT_HOST_LEDGER:-$HOME/.local/share/nightshift/spend.jsonl}"
+  mkdir -p "$(dirname "$ledger")"; touch "$ledger"
+  local all=() picked=()
+  mapfile -t all < <(agent_exec python -m nightshift_agent.evalrun scenarios)
+  for line in "${all[@]}"; do
+    name="${line%%$'\t'*}"
+    if [[ ${#want[@]} -eq 0 ]] || printf '%s\n' "${want[@]}" | grep -qxF -- "$name"; then picked+=("$line"); fi
+  done
+  [[ ${#picked[@]} -ge 1 ]] || die "no scenario matches; known: $(printf '%s ' "${all[@]%%$'\t'*}")"
+  rc=0; plan="$(agent_exec python -m nightshift_agent.evalrun plan --runs "$runs" --model "$EVAL_MODEL" \
+    --scenarios "${picked[@]%%$'\t'*}" < "$ledger")" || rc=$?
+  say "cost plan: $plan" >&2
+  [[ $rc -eq 0 ]] || die "refusing to start: the estimated cost is more than what is left of the spend limit (ledger $ledger)"
+  left="$(json_field left "$plan")"
+  planner_env "$EVAL_MODEL" "$left"
+  rows="$(mktemp "${TMPDIR:-/tmp}/nightshift-eval.XXXXXX")"
+  dest="$ROOT/traces/raw/eval/$(date -u +%Y%m%dT%H%M%SZ)"
+  for line in "${picked[@]}"; do
+    IFS=$'\t' read -r name fault input <<<"$line"
+    for ((i = 1; i <= runs; i++)); do
+      say "eval: $name run $i/$runs ($EVAL_MODEL)" >&2
+      row="$(eval_one "$name" "$fault" "$input" "$i")"
+      printf '%s\n' "$row" >> "$rows"
+      say "  -> $(json_field status "$row"), recovered $(json_field recovered "$row"), $(json_field seconds "$row") s" >&2
+      inc="$(json_field incident "$row")"; tpath="$(json_field trace_path "$row")"
+      [[ -z $inc ]] || agent_exec python -m nightshift_agent.evalrun ledger "$inc" >> "$ledger"
+      if [[ -n $tpath ]]; then mkdir -p "$dest"; compose cp "nightshift-agent:$tpath" "$dest/" >/dev/null 2>&1 || true; fi
+    done
+  done
+  compose up -d --no-deps --wait nightshift-agent >/dev/null 2>&1  # back to the planner .env chooses
+  local report
+  report="$(agent_exec python -m nightshift_agent.evalrun report --title "Eval results ($EVAL_MODEL, $runs runs)" \
+    --when "$(date -u +%Y-%m-%dT%H:%MZ)" --commit "$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)" < "$rows")"
+  if [[ -n "$out" ]]; then printf '%s\n' "$report" > "$out"; cp "$rows" "${out%.md}.jsonl"; say "wrote $out" >&2; else printf '%s\n' "$report"; fi
+  say "raw traces: $dest" >&2
+  rm -f "$rows"
+}
+
+usage() { sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 case "${1:-help}" in
   up) cmd_up ;;
@@ -250,6 +346,11 @@ case "${1:-help}" in
   resume) cmd_resume ;;
   incidents) cmd_incidents ;;
   trap) shift; cmd_trap "$@" ;;
+  eval) shift; cmd_eval "$@" ;;
+  replay) shift; cmd_replay "$@" ;;
+  verify-trace) shift; cmd_verify_trace "$@" ;;
+  export) shift; cmd_export "$@" ;;
+  report) shift; cmd_report "$@" ;;
   init-env) init_env ;;  # used by tests and CI: prepare .env without starting anything
   help|-h|--help) usage ;;
   *) usage; exit 2 ;;

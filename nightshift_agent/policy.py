@@ -115,7 +115,9 @@ def _ops(ctx: Context) -> list[str]:
 
 
 def _short(exc: ValidationError) -> str:
-    return "; ".join(f"{'.'.join(str(p) for p in e['loc']) or 'args'}: {e['msg']}" for e in exc.errors()[:3])
+    """Sorted, so the reason does not depend on the key order of the proposal (a trace stores keys sorted)."""
+    msgs = sorted(f"{'.'.join(str(p) for p in e['loc']) or 'args'}: {e['msg']}" for e in exc.errors())
+    return "; ".join(msgs[:3])
 
 
 def _target(spec: ops.ActionSpec, args: ops._Args) -> str:

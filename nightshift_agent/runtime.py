@@ -10,7 +10,7 @@ import threading
 from collections import deque
 from pathlib import Path
 
-from nightshift_agent import mail, report, tools
+from nightshift_agent import mail, morning, report, tools
 from nightshift_agent.actuator import Actuator, ActuatorError, ActuatorRefused
 from nightshift_agent.config import load_prices, read_toml
 from nightshift_agent.incident import Deps, Result, run_incident
@@ -71,7 +71,7 @@ class Runtime:
 
     def start(self) -> None:
         self.inbox.mark_all_seen()
-        for target in (self._work, self._poll_mail, self._sweep, self._watch_stop):
+        for target in (self._work, self._poll_mail, self._sweep, self._watch_stop, self._morning):
             threading.Thread(target=target, daemon=True, name=target.__name__).start()
 
     def _work(self) -> None:
@@ -115,3 +115,14 @@ class Runtime:
         every = float(self.cfg["killswitch"]["watch_s"])
         while not self.stopping.wait(every):
             self.kill.poll()
+
+    def _morning(self) -> None:
+        """Mail the morning report once a day at `[report] report_at` (box local time)."""
+        cfg = self.cfg["report"]
+        start = self.deps.now()   # started after today's report time = wait for tomorrow (restarts must not re-send)
+        last = start.strftime("%Y-%m-%d") if morning.due(cfg["report_at"], start, "") else ""
+        while not self.stopping.wait(float(cfg["check_every_s"])):
+            now = self.deps.now()
+            if morning.due(cfg["report_at"], now, last):
+                last = now.strftime("%Y-%m-%d")
+                morning.send(self.cfg, morning.report(self.cfg, self.deps.trace_dir))

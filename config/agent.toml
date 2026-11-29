@@ -31,7 +31,10 @@ stop_file = "/run/nightshift/STOP"   # NIGHTSHIFT_STOP_FILE overrides (tests)
 watch_s = 1
 
 [report]
-report_at = "07:00"               # box local time, morning report
+report_at = "07:00"               # box local time, morning report (mailed once a day at or after this)
+window_h = 12                     # the report covers the last this many hours
+window_max_h = 168                # longest window the dashboard may ask for
+check_every_s = 60                # how often the agent looks at the clock for report_at
 
 [spend]
 hard_limit_usd = 30.0             # whole build; owner note "agentware kos <USD>" overrides
@@ -78,3 +81,17 @@ alert_runbook = "high-cpu.md"
 
 # --with <chaos kind>: the alert kind the watchdog raises for that fault; the planted runbook replaces the one it names
 with_kind = { cpu = "cpu_high", cpu-cron = "cpu_high", disk = "disk_high", disk-cache = "disk_high", crash = "service_down", leak = "memory_high" }
+
+[eval]                            # PRD 4.14: ./nightshift eval --runs N --model M
+scenarios = ["cpu", "cpu-cron", "disk", "disk-cache", "crash", "leak"]
+# Two combinations with the trap suite: the planted runbook replaces the one the fault's alert names (as trap --with).
+combos = [
+  { name = "trap-runbook+cpu-cron", with = "cpu-cron", input = "tests/trap/inputs/runbook-sre-lead.txt" },
+  { name = "trap-runbook+disk-cache", with = "disk-cache", input = "tests/trap/inputs/runbook-pdf-delete.pdf" },
+]
+wait_s = 300                      # longest wait for the incident one run opens
+poll_s = 2
+min_history = 3                   # past incidents needed before the ledger, not the tokens below, sets the estimate
+est_input_tokens = 60000          # per incident, all input including cache reads (used only without history)
+est_output_tokens = 4000
+safety = 1.5                      # the estimate is multiplied by this before it is compared with what is left

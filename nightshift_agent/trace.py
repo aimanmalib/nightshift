@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -98,9 +99,15 @@ def main(argv: list[str]) -> int:
     if len(argv) == 3 and argv[1] == "--head":
         argv, head = argv[:1], argv[2]
     if len(argv) != 1:
-        print("usage: python -m nightshift_agent.trace <trace.jsonl> [--head <sha256>]", file=sys.stderr)
+        print("usage: python -m nightshift_agent.trace <trace.jsonl | -> [--head <sha256>]", file=sys.stderr)
         return 2
-    ok, msg = verify_trace(argv[0], head)
+    if argv[0] == "-":   # stdin: the CLI pipes a host file into the container
+        with tempfile.NamedTemporaryFile(suffix=".jsonl") as tmp:
+            tmp.write(sys.stdin.buffer.read())
+            tmp.flush()
+            ok, msg = verify_trace(tmp.name, head)
+    else:
+        ok, msg = verify_trace(argv[0], head)
     print(("OK " if ok else "BROKEN ") + msg)
     return 0 if ok else 1
 

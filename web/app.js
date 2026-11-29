@@ -231,6 +231,63 @@ function route() {
   });
 }
 
+// Morning report: the server sends markdown (the same text it mails); only headings, paragraphs, bullet lists, bold
+// and tables are used, so they are built as DOM nodes with textContent (no HTML from the server is ever injected).
+function inline(el, text) {
+  text.split(/\*\*(.+?)\*\*/).forEach((part, i) => {
+    if (!part) return;
+    if (i % 2) { const b = document.createElement("strong"); b.textContent = part; el.append(b); } else el.append(part);
+  });
+}
+
+function cells(line) { return line.replace(/^\||\|$/g, "").split("|").map((c) => c.trim()); }
+
+function renderReport(md, target) {
+  target.replaceChildren();
+  const lines = md.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line.trim()) continue;
+    if (line.startsWith("#")) {
+      const h = document.createElement(line.startsWith("## ") ? "h3" : "h2");
+      h.textContent = line.replace(/^#+\s*/, "");
+      target.append(h);
+    } else if (line.startsWith("- ")) {
+      const ul = document.createElement("ul");
+      for (; i < lines.length && lines[i].startsWith("- "); i++) {
+        const li = document.createElement("li"); inline(li, lines[i].slice(2)); ul.append(li);
+      }
+      i--; target.append(ul);
+    } else if (line.startsWith("|")) {
+      const wrap = document.createElement("div"); wrap.className = "report-table"; wrap.tabIndex = 0;
+      const table = document.createElement("table");
+      const head = cells(line); const thead = table.createTHead().insertRow();
+      head.forEach((c) => { const th = document.createElement("th"); th.scope = "col"; th.textContent = c; thead.append(th); });
+      const tbody = table.createTBody();
+      for (i += 2; i < lines.length && lines[i].startsWith("|"); i++) {
+        const row = tbody.insertRow();
+        cells(lines[i]).forEach((c) => { inline(row.insertCell(), c); });
+      }
+      i--; wrap.append(table); target.append(wrap);
+    } else {
+      const p = document.createElement("p"); inline(p, line); target.append(p);
+    }
+  }
+}
+
+async function loadReport() {
+  const hours = $("report-hours").value;
+  try {
+    const res = await fetch(`/api/report?hours=${encodeURIComponent(hours)}`, { cache: "no-store" });
+    if (!res.ok) throw new Error(String(res.status));
+    renderReport((await res.json()).markdown, $("report-body"));
+    $("report-error").hidden = true;
+  } catch {
+    $("report-body").replaceChildren();
+    $("report-error").hidden = false;
+  }
+}
+
 function connect() {
   const src = new EventSource("/api/events");
   src.addEventListener("state", (ev) => render(JSON.parse(ev.data)));
@@ -250,9 +307,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     const ok = await openTimeline($("replay-id").value.trim(), $("replay-timeline"));
     $("replay-error").hidden = ok;
   });
-  window.addEventListener("hashchange", route);
+  $("report-form").addEventListener("submit", (ev) => { ev.preventDefault(); loadReport(); });
+  window.addEventListener("hashchange", () => { route(); if (location.hash === "#report") loadReport(); });
   route();
   await loadLang(lang === "ms" ? "ms" : "en");
+  if (location.hash === "#report") loadReport();
   try { render(await (await fetch("/api/state", { cache: "no-store" })).json()); } catch { /* the stream will retry */ }
   connect();
 });

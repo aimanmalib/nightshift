@@ -24,6 +24,10 @@ VIEWS = [  # (file stem, engine, device or viewport, page hash, language)
     ("incidents-iphone13", "webkit", "iPhone 13", "incidents", "en"),
     ("live-320", "webkit", {"viewport": {"width": 320, "height": 640}, "is_mobile": True, "has_touch": True},
      "live", "ms"),
+    ("report-desktop", "chromium", {"viewport": {"width": 1440, "height": 900}}, "report", "en"),
+    ("report-iphone13", "webkit", "iPhone 13", "report", "en"),
+    ("report-320", "webkit", {"viewport": {"width": 320, "height": 640}, "is_mobile": True, "has_touch": True},
+     "report", "ms"),
 ]
 
 

@@ -254,7 +254,7 @@ class _Run:
         decision = policy.evaluate(self.deps.policy, prop, ctx)
         self.trace.emit("decided", proposal=prop.model_dump(), decision=decision.as_dict(),
                         obs=self.obs.snapshot(), history=list(self.deps.history), now=ctx.now.isoformat(),
-                        halted=ctx.halted, alert_kind=self.job.kind,
+                        halted=ctx.halted, test_ops=ctx.test_ops, alert_kind=self.job.kind,
                         incident_state={"actions": self.state.actions, "failed_verify": self.state.failed_verify})
         if not decision.allowed:
             if decision.escalate:

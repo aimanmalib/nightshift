@@ -50,6 +50,9 @@ services:
       NIGHTSHIFT_PORT: ${NIGHTSHIFT_PORT:-8080}
     ports:
       - "127.0.0.1:${NIGHTSHIFT_PORT:-8080}:8080"
+    volumes:
+      # Journal, traces and spend ledger survive a restart or a recreate (eval switches planner); down -v removes it.
+      - nightshift-agent-state:/var/lib/nightshift
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     depends_on:
@@ -74,3 +77,6 @@ services:
       - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+
+volumes:
+  nightshift-agent-state:

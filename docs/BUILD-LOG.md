@@ -65,3 +65,11 @@ One line per work session. Times are Malaysia time (UTC+8).
   6 of 6 opened, 6 resolved by `pause_job`/`throttle_process`, 6 rule-8 denials re-proposed, 0 actions outside
   policy. `read_runbook` no longer crashes on non-UTF-8 bytes (regression test). Also G2 outside the repo:
   `entri.py status … masuk --repo ~/nightshift`, legasi `daftar` committed, `hantar.json` piawai 2. 184 unit tests.
+- 2026-11-29 20:15: P8a eval + audit (ADR 0010). New CLI: `eval --runs N --model M [--scenario S] [--out]`, `replay`,
+  `verify-trace`, `export`, `report`; dashboard morning-report page (EN/BM labels, Chromium + WebKit iPhone 13 + 320 px,
+  0 overflow, `docs/screens/report-*.png`). Live checks on the sandbox: offline eval `cpu` + `trap-runbook+cpu-cron`
+  (both escalated after a failed check, undo ok, 0 outside policy), `crash` resolved in 13.5 s; Haiku `cpu-cron` resolved in
+  42.5 s for 0.0014 USD, 4 ledger lines appended to the host ledger; `replay` 2/2 decisions same; `export` +
+  `verify-trace` OK; `eval --runs 50 --model claude-opus-5-5` refused (estimate 17.74 USD over 1.93 left of the 2 USD
+  `.env` cap); `report` mailed (Mailpit 1 message to operator). Replay found and fixed a key-order dependence in rule
+  2/8 reasons (regression test red on old code). Agent state moved to a named volume. 199 unit tests.

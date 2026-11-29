@@ -16,6 +16,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 
+from nightshift_agent import morning
 from nightshift_agent.actuator import ActuatorError, ActuatorRefused
 from nightshift_agent.config import read_toml
 from nightshift_agent.spend import Ledger
@@ -141,6 +142,17 @@ def router(get_rt: Callable[[], object], get_mode: Callable[[], str]) -> APIRout
         if not rows:
             raise HTTPException(404, "no trace for this incident")
         return {"incident_id": incident_id, "timeline": rows}
+
+    @r.get("/api/report")
+    def morning_report(hours: float | None = None) -> dict:
+        """The morning report as markdown (the dashboard page renders it as text)."""
+        rt = get_rt()
+        if rt is None:
+            raise HTTPException(503, "the agent worker is not running")
+        cfg = read_toml("agent")
+        if hours is not None and not 0 < hours <= float(cfg["report"]["window_max_h"]):
+            raise HTTPException(422, "hours out of range")
+        return {"markdown": morning.report(cfg, rt.deps.trace_dir, hours)}
 
     @r.get("/api/events")
     async def events() -> StreamingResponse:

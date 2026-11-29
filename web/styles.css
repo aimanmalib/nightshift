@@ -146,6 +146,28 @@ main { max-width: var(--max); margin: 0 auto; padding: calc(var(--u) * 3); }
 .replay input:focus { border-color: var(--muted); }
 .error { color: #ff8a70; }
 
+/* Morning report: a document, not a panel. The table scrolls inside its own box so a phone never scrolls sideways. */
+.report-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: var(--u) calc(var(--u) * 1.5); margin-bottom: var(--u); }
+.report-ctl label { font-size: 14px; color: var(--muted); }
+.report-ctl select { min-height: 44px; font: 15px var(--sans); color: var(--text); background: var(--night-3);
+  border: 1px solid var(--line); border-radius: var(--r); padding: 0 calc(var(--u) * 1.5); }
+.report-ctl select:focus { border-color: var(--muted); }
+.report-note { font-size: 14px; color: var(--muted); }
+.report > p, .report > ul { max-width: 72ch; }
+.report h2 { font-size: var(--fs-run); line-height: 1.2; font-weight: 650; letter-spacing: -0.01em; margin: calc(var(--u) * 4) 0 calc(var(--u) * 2); }
+.report h3 { font-size: var(--fs-h3); font-weight: 650; margin: calc(var(--u) * 4) 0 var(--u); }
+.report p { margin: 0 0 calc(var(--u) * 2); }
+.report ul { margin: 0 0 calc(var(--u) * 3); padding-left: calc(var(--u) * 2.5); display: grid; gap: calc(var(--u) / 2); }
+.report strong { color: var(--text); font-weight: 650; }
+.report-table { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); margin-bottom: calc(var(--u) * 3); }
+.report-table:focus-visible { outline: 2px solid var(--muted); outline-offset: 2px; }
+.report table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+.report th, .report td { text-align: left; vertical-align: top; padding: var(--u) calc(var(--u) * 1.5); border-bottom: 1px solid var(--line); }
+.report th { color: var(--muted); font-weight: 600; white-space: nowrap; background: var(--night-2); }
+.report tbody tr:last-child td { border-bottom: 0; }
+.report td:nth-child(2) { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+.report td:last-child { min-width: 28ch; }
+
 /* World SVG */
 .w-star { fill: var(--text); animation: twinkle 6s ease-in-out infinite; }
 .w-rack { fill: var(--night-3); stroke: var(--line); }

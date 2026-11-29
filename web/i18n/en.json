@@ -77,7 +77,7 @@
   "line.escalate": "Handed to a person: {reason}",
   "line.halt": "Halted: {reason}",
   "page.report.title": "Morning report",
-  "page.report.empty": "The morning report lists every incident of the night with its evidence and cost. It is generated with ./nightshift report.",
+  "page.report.empty": "What happened while nobody was watching: every incident, what the agent did, what it checked and what it cost. Built from the incident traces; ./nightshift report also mails it to the operator mailbox.",
   "page.traps.title": "Traps",
   "page.traps.empty": "Trap results appear here after a trap run: ./nightshift trap <file>. Hostile text is evidence for the agent, never an instruction.",
   "page.eval.title": "Eval",
@@ -88,5 +88,12 @@
   "page.replay.open": "Show timeline",
   "page.replay.missing": "No trace for that incident id on this agent.",
   "time.ago_s": "{n} s ago",
-  "time.ago_m": "{n} min ago"
+  "time.ago_m": "{n} min ago",
+  "page.report.window": "Window",
+  "page.report.h12": "Last 12 hours",
+  "page.report.h24": "Last 24 hours",
+  "page.report.h72": "Last 3 days",
+  "page.report.refresh": "Refresh report",
+  "page.report.failed": "The report could not be built: the agent is not answering. Check that the sandbox is running (./nightshift status).",
+  "page.report.note": "The report itself is written in English, as it is mailed."
 }
