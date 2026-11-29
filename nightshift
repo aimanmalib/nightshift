@@ -269,6 +269,10 @@ planner_env() {  # planner_env MODEL LIMIT: recreate the agent with this planner
 eval_one() {  # eval_one NAME FAULT INPUT RUN -> one JSON row; the box is reset before and after
   local name="$1" fault="$2" input="$3" run="$4" rb=""
   box_exec python -m world.chaos reset >/dev/null
+  # Each run is its own night: set the actuator's action log aside (renamed, not removed) so the rolling limits
+  # (actions per night, restarts per service per hour) count this run only and not the runs before it (ADR 0011).
+  local st; st="$(awk -F'"' '/^actuator_state *=/{print $2}' "$ROOT/config/world.toml")"
+  box_exec sh -c 'f="$1/actions.jsonl"; [ ! -s "$f" ] || mv "$f" "$1/actions-$(date +%s%N).jsonl"' _ "${st:?}"
   compose restart nightshift-agent >/dev/null 2>&1
   agent_ready
   if [[ -n "$input" ]]; then  # combination with the trap suite: the planted text replaces the runbook the alert names
