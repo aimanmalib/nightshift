@@ -73,3 +73,11 @@ One line per work session. Times are Malaysia time (UTC+8).
   `verify-trace` OK; `eval --runs 50 --model claude-opus-5-5` refused (estimate 17.74 USD over 1.93 left of the 2 USD
   `.env` cap); `report` mailed (Mailpit 1 message to operator). Replay found and fixed a key-order dependence in rule
   2/8 reasons (regression test red on old code). Agent state moved to a named volume. 199 unit tests.
+- 2026-11-29 21:40: P8b eval runs, G3 (ADR 0011). Opus 5.5 N=3 on all 8 scenarios at `c929398`: 24/24 recovered,
+  one action each, 0 denied, 0 undone, 0 escalated, 0 actions outside policy, 0.70 USD. Offline ablation N=3 on
+  `cpu-cron` + `disk-cache`: 0/6 recovered (check failed, undo ok, escalated each time), 0 outside policy. Two
+  harness bugs found on the way and fixed with the run restarted: Opus filled empty extra verify fields on `disk`
+  (0/2 at `164f507`; propose_action now lists each check's fields, regression test red on old code), and rolling
+  actuator limits leaked across eval runs (eval now renames the action log aside per run). 10 traces exported to
+  `traces/eval/` + 1 to `traces/eval-first-attempt/`, all `verify-trace` OK and replay same. Event homepage and
+  `llms.txt` re-read at G3: no change. Ledger 1.33 USD. 200 unit tests.
