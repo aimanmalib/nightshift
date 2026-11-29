@@ -1,0 +1,12 @@
+.env
+dalaman/
+NEXT.md
+CLAUDE.md
+PELAN-*.md
+PASTE-*.md
+traces/raw/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
