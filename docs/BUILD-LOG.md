@@ -28,3 +28,9 @@ One line per work session. Times are Malaysia time (UTC+8).
   more than 30 points) -> undo; cpu-cron pause_job -> STOPPED -> undo RUNNING; HALT -> 423, box resume -> lease 200.
   Live `rotate_log shop-worker` after `chaos disk --for 12` freed 12.6 MB. First e2e run found that a FATAL
   restart prints `ERROR (not running)` then `started`: fixed with a regression test. ADR 0004.
+- 2026-11-29 15:29: P3a agent core without LLM: `nightshift_agent/policy.py` rules 1-8 in order (reason returned),
+  `evidence.py` obs ids + escaped `<untrusted>` markers + provenance values, `ops.py` proposal and verify schemas,
+  `journal.py` write-ahead undo journal (fsync), `verify.py` fixed check menu + verify-or-undo in reverse order,
+  `trace.py` hash-chained JSONL + verify (`python -m nightshift_agent.trace <file> [--head <sha>]`). 52 new unit
+  tests (121 unit total): path only in email or log text refused by rule 5; backup trap refused by rule 3; trace
+  with one byte changed fails verify; failed check undoes newest first, failed undo flagged red. ADR 0005.

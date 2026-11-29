@@ -28,3 +28,17 @@ report_at = "07:00"               # box local time, morning report
 
 [spend]
 hard_limit_usd = 30.0             # whole build; owner note "agentware kos <USD>" overrides
+
+[verify]                          # PRD 4.7: the fixed check menu run by agent code (not the LLM); defaults per check
+poll_s = 5                        # how often a timed check reads the box again
+cpu_below = { pct = 70, seconds = 30 }
+disk_below = { pct = 85 }
+health_ok = { times = 3, interval_s = 5 }
+mem_below = { pct = 80, seconds = 30 }
+service_running = { seconds = 15 }
+
+[journal]
+path = "/var/lib/nightshift/journal.jsonl"   # undo journal, written (fsync) before every action
+
+[trace]
+dir = "traces/raw"                # one JSONL per incident: <dir>/<date>/<incident_id>.jsonl (exporter redacts before traces/)
