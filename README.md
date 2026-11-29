@@ -107,7 +107,8 @@ Unit tests: `uv run pytest -m "not e2e and not pelayar"`. End-to-end tests in th
 - The trap suite ran on Haiku 5.5, the development model, not on Opus.
 - All faults are ones we wrote. The box is a Docker container that imitates a small server with supervisord; it is
   not a real VPS, and real outages are messier.
-- Only tested on x86-64 Linux. Clean-clone setup time is recorded in `docs/RESULTS.md` once measured.
+- Only tested on x86-64 Linux. From a fresh clone to an open dashboard took 55 s and 67 s in two timed runs
+  (`docs/RESULTS.md`), with the base images already downloaded.
 - The model can still choose a poor action inside the policy. The check-or-undo loop limits the damage; it does not
   make the choice smart.
 - The dashboard has no login. It binds to 127.0.0.1 only.

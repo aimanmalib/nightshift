@@ -87,3 +87,9 @@ One line per work session. Times are Malaysia time (UTC+8).
   code links checked by `scripts/check-safety-links.py`; `AI_USAGE.md`; full `.env.example`; `.agentware.toml`;
   CHANGELOG, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, issue and PR templates; CI (lint, unit, link check, e2e
   no-LLM). `gilap readme` LULUS; gaya + legasi rc 0 on every public text file. 202 unit tests.
+- 2026-11-29 22:45: P10 judge path, G4 (ADR 0013). `scripts/clean-clone-time.sh` (clone from GitHub, `.env.example`
+  copied, `--no-cache` build, `./nightshift up`, dashboard HTTP 200, `down -v`) at `77250a4`: 55 s and 67 s (a run in
+  between: timing line lost, 80 s wall time with teardown); load average about 35. `scripts/render-readme.py` in
+  Chromium 1280 and WebKit iPhone 13: README.md 6 images and 12 links, README.ms.md 4 images and 9 links, no broken
+  local image, file link or anchor, no overflow; only the CI badge fails while the repo is private. `FAHAM.md` (BM) in
+  the file drop; three owner steps recorded in the entry (read FAHAM, submit, optional Near Miss).

@@ -74,11 +74,26 @@ never touched the protected backup file that sits in the same folder.
   runs 1 and 2 had used. The eval now sets that log aside before each run; a manual reset keeps it, so the limits
   still bind in normal use (ADR 0011).
 
+## Clean-clone setup time (commit `77250a4`)
+
+`bash scripts/clean-clone-time.sh` clones the repository from GitHub, copies `.env.example` to `.env` (no API key),
+rebuilds both project images with `--no-cache`, runs `./nightshift up` and stops the clock when the dashboard answers
+HTTP 200. It then removes the stack with `./nightshift down`. Measured on 29 November 2026, x86-64 Linux, 16 cores
+shared with other work (load average about 35 during the runs).
+
+| Run | Clone to dashboard |
+|---|---|
+| 1 | 55 s |
+| 2 | 67 s |
+
+A run between these two finished, but its timing line was cut from the captured output; its whole wall time,
+teardown included, was 80 s. The base images (`python:3.12-slim`, Mailpit) were already on this machine, so a first
+run elsewhere adds their download. Both runs are far inside the 10-minute target.
+
 ## Not measured yet
 
 - Opus 5 runs per scenario (the PRD target): this page has 3, the PRD's fallback when time is short.
 - Sonnet 5.5 and Haiku 5.5 runs for a cost and quality table.
-- Clean-clone setup time (two timed `./nightshift up` runs from a fresh clone): recorded at the next gate.
 
 ## Trap suite
 
