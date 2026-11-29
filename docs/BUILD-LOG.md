@@ -93,3 +93,7 @@ One line per work session. Times are Malaysia time (UTC+8).
   Chromium 1280 and WebKit iPhone 13: README.md 6 images and 12 links, README.ms.md 4 images and 9 links, no broken
   local image, file link or anchor, no overflow; only the CI badge fails while the repo is private. `FAHAM.md` (BM) in
   the file drop; three owner steps recorded in the entry (read FAHAM, submit, optional Near Miss).
+- 2026-11-29 23:10: P10 gate fix. `test_stop_during_a_slow_operation` timed the whole test from thread start (bound 8 s)
+  and failed once at 8.4 s in the gate on a loaded host although the stop was prompt. It now times from the stop request
+  against a 30 s `slow_noop` (bound 15 s) and asserts the incident thread has ended; the "effect never completed" check
+  is unchanged. 3/3 runs green, gate run green (202 passed, e2e rc 0).

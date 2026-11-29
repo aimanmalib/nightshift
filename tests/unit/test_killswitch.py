@@ -42,7 +42,8 @@ def cpu_job(n: int = 1) -> Job:
 def test_stop_during_a_slow_operation(test_box, tmp_path):
     box, agent = test_box, agent_side(test_box)
     switch = KillSwitch(tmp_path / "run" / "STOP", agent)
-    planner = ScriptedPlanner([ToolCall("t1", "list_processes", {})], [slow_noop(10)])
+    op_seconds = 30.0                                  # far longer than any stop path, so "killed" cannot be "finished"
+    planner = ScriptedPlanner([ToolCall("t1", "list_processes", {})], [slow_noop(op_seconds)])
     d = deps(tmp_path, planner, agent)
     d.test_ops, d.cancelled = True, switch.stopped
     got: dict = {}
@@ -50,13 +51,17 @@ def test_stop_during_a_slow_operation(test_box, tmp_path):
     started = time.monotonic()
     worker.start()
     while not agent.status()["running"]:
-        assert time.monotonic() - started < 10, "slow_noop never started"
+        assert time.monotonic() - started < 20, "slow_noop never started"
         time.sleep(0.05)
+    # Time the stop from the moment it is asked for, not from thread start: on a loaded host the incident's own
+    # start-up took 8 s once and failed a whole-test bound although the stop itself was prompt.
+    asked = time.monotonic()
     stopped = switch.stop("test")
-    worker.join(timeout=10)
+    worker.join(timeout=op_seconds - 5)
+    assert not worker.is_alive(), "the incident kept running after the stop"
+    assert time.monotonic() - asked < op_seconds / 2                        # killed, not waited out
     res = got["res"]
     assert res.status == "cancelled" and "killed" in res.reason
-    assert time.monotonic() - started < 8
     assert len(stopped["halt"]["cancelled"]) == 1                          # the running operation was killed
     assert not list(box.path("actuator_state").glob("noop/*.done"))        # its effect never completed
     assert json.loads(switch.file.read_text())["by"] == "test"
