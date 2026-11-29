@@ -9,7 +9,8 @@ services:
       dockerfile: box/Dockerfile
     image: nightshift-box:local
     environment:
-      ACTUATOR_TOKEN: ${ACTUATOR_TOKEN:?run ./nightshift up, it generates ACTUATOR_TOKEN in .env}
+      # Empty token = the actuator refuses every call (fail closed). ./nightshift up generates one in .env.
+      ACTUATOR_TOKEN: ${ACTUATOR_TOKEN:-}
       SMTP_HOST: nightshift-mail
       SMTP_PORT: "1025"
     # Hard limits protect the host while chaos runs (PRD 4.2).
@@ -35,7 +36,8 @@ services:
     image: nightshift-agent:local
     environment:
       ACTUATOR_URL: http://nightshift-box:7070
-      ACTUATOR_TOKEN: ${ACTUATOR_TOKEN:?run ./nightshift up, it generates ACTUATOR_TOKEN in .env}
+      # Empty token = the actuator refuses every call (fail closed). ./nightshift up generates one in .env.
+      ACTUATOR_TOKEN: ${ACTUATOR_TOKEN:-}
       MAILPIT_URL: http://nightshift-mail:8025
       SMTP_HOST: nightshift-mail
       SMTP_PORT: "1025"
