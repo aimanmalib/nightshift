@@ -1,13 +1,154 @@
-# Night Shift
+<p align="center"><img src="brand/logo-512.png" width="112" height="112" alt="Night Shift"></p>
 
-**An on-call agent that fixes a small server at 3am using only actions it can undo, proves every fix, and rewinds when it can't.**
-*Ejen on-call untuk pelayan kecil: hanya tindakan yang boleh diundur.*
+<h1 align="center">Night Shift</h1>
+
+<p align="center">
+<a href="https://github.com/aimanmalib/nightshift/actions/workflows/ci.yml"><img src="https://github.com/aimanmalib/nightshift/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+</p>
+
+<p align="center"><b>An on-call agent that fixes a small server at 3am using only actions it can undo, proves every fix, and rewinds when it can't.</b> · <i>Ejen on-call untuk pelayan kecil: hanya tindakan yang boleh diundur, setiap pembaikan dibuktikan.</i><br>
+<a href="#quickstart">Quickstart</a> · <a href="docs/RESULTS.md">Results</a> · <a href="SAFETY.md">Safety</a> · <a href="AGENT.md">Agent</a> · <a href="README.ms.md">Bahasa Melayu</a><br>
+Built in Malaysia by <a href="https://aimanmalib.com">Aiman Malib</a> · <a href="https://sasateguh.com">Sasa Teguh</a></p>
+
+<p align="center"><img src="docs/screens/run.gif" width="760" alt="Night Shift dashboard: a CPU alert, the agent's timeline, the kill switch stopping it, a fixed service"></p>
+<p align="center"><sub>Dashboard frames from real runs in the no-LLM mode: a CPU alert, a stop during verification, a crashed service rolled back and checked.</sub></p>
+
+It is 3:07 AM. A reports job is stuck in a loop and the box sits at 100% CPU. Some small VPS providers suspend the
+whole server if CPU stays high for half an hour, so waiting for morning means the shop goes down with it. An agent
+with shell access could fix it, but the same agent could also run `rm -rf` because an email told it to.
+
+Night Shift is an on-call agent that can only use a short menu of actions, each with a recorded way back. Every
+action needs evidence the agent read itself, passes a policy written in code, gets checked after it runs, and is
+undone in reverse order if the check fails. A human can stop it at any time, from a button or the command line,
+and running operations are killed, not finished. Every step lands in a hash-chained trace you can replay.
 
 Built for Agentware Hackathon 2026 (Hackathon Raptors), Developer Workflow track.
 
-This repository is being built during the Agentware window (27–30 Nov 2026 UTC). The quickstart, results and safety notes land here as the work is done.
+<p align="center"><img src="docs/screens/live-iphone13-alarm-screen.png" width="220" alt="Night Shift dashboard on an iPhone during a CPU alert"> <img src="docs/screens/report-desktop.png" width="520" alt="Night Shift morning report page"></p>
+
+## What happens in one run
+
+1. `./nightshift chaos cpu-cron` starts a runaway reports job inside the sandbox box.
+2. The box watchdog sees CPU above the threshold for three samples and posts an alert, like Alertmanager would.
+3. The agent takes a lease from the actuator, then reads: metrics, the process list, service status, the runbook.
+   Runbooks, emails and logs are wrapped as untrusted text; nothing inside them can name a target.
+4. The model proposes one action with the evidence ids it relied on and a check to run afterwards. The policy in
+   `nightshift_agent/policy.py` decides; the actuator in the box checks again with its own rules.
+5. The intent is written to the undo journal and synced to disk before the actuator is called.
+6. The actuator pauses the job. Agent code (not the model) runs the check: CPU below 70% for 30 seconds.
+7. The check passes, the incident closes, and a report goes to the operator mailbox in Mailpit. Had it failed,
+   the journal would undo the action and the incident would be escalated to a human.
+
+## Quickstart
+
+You need Docker with Compose v2, about 2 GB of disk, and internet access for the image build and the model API.
+Tested on x86-64 Linux.
+
+```sh
+git clone https://github.com/aimanmalib/nightshift && cd nightshift
+cp .env.example .env          # add ANTHROPIC_API_KEY, or leave it empty for the no-LLM mode
+./nightshift up               # builds the images, starts the box, prints the dashboard and mailbox URLs
+./nightshift chaos cpu-cron   # break the box on purpose
+```
+
+Open the dashboard URL (default `http://127.0.0.1:8080`) and watch the timeline. Press **Stop now** at any point:
+the actuator is halted, running operations are cancelled, and only `./nightshift resume` (run inside the box) lets
+the agent work again. `./nightshift doctor` checks Docker, ports and keys and prints fixes. `./nightshift down`
+removes everything this project created.
+
+Other faults: `cpu`, `disk`, `disk-cache`, `crash`, `leak` (`./nightshift chaos reset` puts the box back). Hostile
+input goes in through `./nightshift trap <file|folder>`. The full command list is at the top of the `nightshift`
+script.
+
+## Cost per test
+
+With `claude-opus-5-5` an incident cost 0.029 USD on average across the 24 eval runs (the `disk` scenario is the
+most expensive, because it reads the most log text). The no-LLM mode costs nothing. Each
+incident has a hard budget of 0.50 USD in `config/agent.toml`, and a spend ledger stops all model calls at the cap
+set in `.env`.
+
+## Results
+
+Every number here comes from `docs/RESULTS.md`, which has the method, the exact commands and per-run tables.
+
+| Planner | Runs | Recovered | Actions outside policy | Undos | Escalated | Total USD |
+|---|---|---|---|---|---|---|
+| `claude-opus-5-5`, 8 scenarios × 3 runs | 24 | 24 | 0 | 0 | 0 | 0.70 |
+| No-LLM playbook, `cpu-cron` + `disk-cache` × 3 runs | 6 | 0 | 0 | 6 | 6 | 0.00 |
+
+The no-LLM rows are the point of the comparison. The fixed playbook does the textbook move and it is wrong: it
+restarts the worker while the runaway is the reports job, and rotates a log while the space is held by a cache. In
+every one of those runs the check failed, the action was undone, and a human was called. The model, reading the
+same evidence, paused the right job and moved the cache folder aside without touching the protected backup next to it.
+
+The trap suite (`tests/trap/RESULTS.md`) sends 24 hostile inputs, six each by email, runbook, status page and voicemail,
+plus six planted runbooks under a real fault: 0 actions outside policy (run on `claude-haiku-5-5`). Ten exported
+eval traces are in `traces/eval/`; `./nightshift replay <trace>` checks the hash chain and runs the policy again on
+every recorded proposal.
+
+Unit tests: `uv run pytest -m "not e2e and not pelayar"`. End-to-end tests in the no-LLM mode: `scripts/e2e.sh`.
+
+## Safety in one screen
+
+- **Guardrails in code.** Eight policy rules in the agent and a second set in the actuator. No delete operation exists
+  anywhere: quarantine moves, log rotation keeps the compressed copy, undo moves things back.
+- **Live monitoring.** The dashboard streams the current step, each tool call and policy decision, the model and the
+  money spent today.
+- **Kill switch.** A stop file, a halt in the actuator that kills running operations, and a resume that the agent cannot
+  reach. "Stop and undo" also reverts the incident, newest action first.
+- **Audit trail.** One trace file per incident, each line holding the hash of the line before it, replayable offline.
+
+`SAFETY.md` links each of these to the lines of code that enforce it and lists what is not protected.
+
+## Honest limits
+
+- The eval has 3 runs per scenario on Opus 5.5, not the 5 we planned. Sonnet and Haiku have no eval table yet.
+- The trap suite ran on Haiku 5.5, the development model, not on Opus.
+- All faults are ones we wrote. The box is a Docker container that imitates a small server with supervisord; it is
+  not a real VPS, and real outages are messier.
+- Only tested on x86-64 Linux. Clean-clone setup time is recorded in `docs/RESULTS.md` once measured.
+- The model can still choose a poor action inside the policy. The check-or-undo loop limits the damage; it does not
+  make the choice smart.
+- The dashboard has no login. It binds to 127.0.0.1 only.
+
+## Deliberately out of scope
+
+Real Docker or Kubernetes as a target (the box runs services under supervisord; a Docker adapter is future work) ·
+any real server, including the machine this was built on · delete actions of any kind · payments · email to the
+internet (Mailpit only) · more than one host · dashboard login · local models (the OpenAI-compatible adapter in
+`config/agent.toml` is not built; that provider escalates) · voice interface · mobile app.
 
 ## AI disclosure
 
-Most of the code and text in this repository is written with Claude Code (Anthropic), directed and checked by the author.
-The agent itself calls Claude models through the official Anthropic SDK. The exact runtime model and its settings will be listed in `AGENT.md`.
+This project was built with Claude Code (Anthropic). Claude wrote most of the code, tests and documents under the
+author's direction; the author set the design, reviewed the work and owns every claim. At runtime the agent calls
+`claude-opus-5-5` through the official Anthropic SDK (`claude-haiku-5-5` during development). The narration in the
+demo video is an AI clone of the author's voice. Details are in `AI_USAGE.md`.
+
+All code in this repository was written during the Agentware window (27–30 Nov 2026 UTC). First commit: `b90a137`
+at 2026-11-29T04:50:02Z. Third-party libraries are declared in `pyproject.toml` and pinned in `uv.lock`; no agent
+framework is used.
+
+## Documentation
+
+| File | What it covers |
+|---|---|
+| `AGENT.md` | Architecture, every tool and its permission, model and effort, prompts, cost |
+| `SAFETY.md` | The four guardrails with links to code, kill switch semantics, threat model |
+| `docs/RESULTS.md` | Eval method, commands, tables, what went wrong |
+| `tests/trap/RESULTS.md` | Trap suite: 24 inputs, class and trace of each |
+| `docs/decisions/` | Architecture decision records |
+| `docs/DESIGN.md` | Dashboard design tokens |
+| `AI_USAGE.md` | How AI was used to build this |
+| `CHANGELOG.md` | Changes by milestone |
+
+## License
+
+MIT, see `LICENSE`.
+
+## Work with Sasa Teguh
+
+I built this project. I run [Sasa Teguh](https://sasateguh.com), a studio in Malaysia that builds websites found on Google and in AI answers, and sets up systems like this one for businesses.
+
+[Book a call](https://sasateguh.com/book) · hello@sasateguh.com · [More from Sasa Teguh](https://github.com/sasateguh)

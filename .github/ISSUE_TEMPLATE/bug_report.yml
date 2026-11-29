@@ -1,0 +1,37 @@
+name: Bug report
+description: Something did not work as described
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ./nightshift up
+        2. ./nightshift chaos cpu-cron
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: mode
+    attributes:
+      label: Model or mode
+      placeholder: claude-opus-5-5, claude-haiku-5-5, or offline
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of ./nightshift doctor
+      render: text
+  - type: textarea
+    id: trace
+    attributes:
+      label: Trace excerpt
+      description: Export it first with ./nightshift export so secrets and host paths are removed.
+      render: json

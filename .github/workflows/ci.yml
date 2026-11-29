@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Lint
+        run: uv run --frozen ruff check .
+      - name: Unit tests
+        run: uv run --frozen pytest -q -m "not e2e and not pelayar"
+      - name: Code links in SAFETY.md
+        run: python3 scripts/check-safety-links.py
+
+  e2e-no-llm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: End-to-end in the no-LLM mode (cpu, crash, kill switch)
+        run: scripts/e2e.sh cpu crash stop

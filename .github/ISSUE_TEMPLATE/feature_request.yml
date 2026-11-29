@@ -1,0 +1,18 @@
+name: Feature request
+description: Suggest a new fault, action, check or dashboard view
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What goes wrong on a small server that Night Shift cannot handle today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Proposed change
+      description: If it is a new action, how is it undone and how is it checked?
+    validations:
+      required: true

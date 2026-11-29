@@ -1,0 +1,2 @@
+track = "Developer Workflow"
+pitch = "An on-call agent that fixes a small server at 3am using only actions it can undo, proves every fix, and rewinds when it can't."

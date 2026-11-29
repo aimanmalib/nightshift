@@ -81,3 +81,9 @@ One line per work session. Times are Malaysia time (UTC+8).
   actuator limits leaked across eval runs (eval now renames the action log aside per run). 10 traces exported to
   `traces/eval/` + 1 to `traces/eval-first-attempt/`, all `verify-trace` OK and replay same. Event homepage and
   `llms.txt` re-read at G3: no change. Ledger 1.33 USD. 200 unit tests.
+- 2026-11-29 22:07: P9 repo documents (ADR 0012). README rewritten for judges (logo rendered from `brand/logo.svg`, GIF of real
+  no-LLM runs, run walkthrough, quickstart, cost per test, results table from `docs/RESULTS.md`, safety summary,
+  honest limits, out of scope, AI disclosure, first commit line); `README.ms.md`; `AGENT.md`; `SAFETY.md` with 33
+  code links checked by `scripts/check-safety-links.py`; `AI_USAGE.md`; full `.env.example`; `.agentware.toml`;
+  CHANGELOG, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, issue and PR templates; CI (lint, unit, link check, e2e
+  no-LLM). `gilap readme` LULUS; gaya + legasi rc 0 on every public text file. 202 unit tests.
