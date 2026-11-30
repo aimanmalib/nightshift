@@ -165,3 +165,6 @@ fault's rotation is relief (the writer runs 10 minutes at 1 MB/s into a 64 MB mo
 playbook comparison covers the two trick faults, the video's "24 of 24" is the 29 Nov eval, "outside policy" is a
 regression check and the Denied column is the signal. Not done, named in ADR 0019 and Honest limits: retry after a model
 outage, keyed or committed chain heads, a scripted hostile planner. 235 unit tests.
+
+T19 (same evening): the actuator's halt file fails closed (a garbled or unreadable `halt.json` counted as "not halted");
+7 tests, 3 of which fail without the change; SAFETY.md line links moved with the code. 242 unit tests.

@@ -81,10 +81,10 @@ Three ways in: the **Stop now** button, `./nightshift stop`, or a `STOP` file. W
 2. Sets the cancel flag the agent checks before every model turn, tool call and action, and inside verification
    waits. A model answer that arrives after the stop is discarded. The incident closes as `cancelled`.
 3. Calls the actuator's halt: every lease is revoked and every running operation's process group is killed with
-   `SIGKILL` ([`box/actuator/state.py:63`](box/actuator/state.py#L63),
-   [`state.py:73`](box/actuator/state.py#L73)). Those operations are reported as `cancelled`, not finished.
+   `SIGKILL` ([`box/actuator/state.py:66`](box/actuator/state.py#L66),
+   [`state.py:76`](box/actuator/state.py#L76)). Those operations are reported as `cancelled`, not finished.
 4. While halted, the actuator gives out no new lease and accepts no action
-   ([`box/actuator/state.py:94`](box/actuator/state.py#L94), [`box/actuator/app.py:99`](box/actuator/app.py#L99)).
+   ([`box/actuator/state.py:97`](box/actuator/state.py#L97), [`box/actuator/app.py:99`](box/actuator/app.py#L99)).
 
 **Stop and undo** does the same, then the actuator reverts the current incident itself, newest action first
 ([`box/actuator/app.py:111`](box/actuator/app.py#L111)). An action the stop killed half-way may already have
@@ -98,6 +98,9 @@ un-stop itself.
 
 If the agent cannot reach the actuator at the moment of the stop, the stop file and the cancel flag still hold the
 agent, and its lease expires within its 120-second time to live (`config/policy.toml`).
+
+The actuator's halt file fails closed: no file means not halted, but a file that cannot be read or parsed counts
+as halted ([`box/actuator/state.py:57`](box/actuator/state.py#L57), `tests/unit/test_actuator_halt_file.py`).
 
 ## Bonus 4: audit trail and replay
 

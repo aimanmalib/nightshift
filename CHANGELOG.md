@@ -38,6 +38,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- The actuator read a halt file it could not parse as "not halted". It now fails closed: no file means not
+  halted, an unreadable or garbled one means halted (ADR 0019).
 - Rule 5 could be walked around: a path named only in an email became trusted after one `http_check` of that path,
   because the read labels its result with the path it was asked for. Labels that only repeat the caller's argument no
   longer count as evidence; found by a review on 30 Nov, with a test (ADR 0019).

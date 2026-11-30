@@ -55,10 +55,13 @@ class State:
         return self.folder / "halt.json"
 
     def halted(self) -> bool:
+        """No halt file = not halted. One that exists but cannot be read or parsed counts as halted: fail closed."""
         try:
             return bool(json.loads(self.halt_file.read_text()).get("halted"))
-        except (OSError, ValueError):
+        except FileNotFoundError:
             return False
+        except (OSError, ValueError, AttributeError):
+            return True
 
     def halt(self, reason: str, now: float | None = None) -> list[str]:
         """Revoke every lease, kill every running operation's process group. Returns the cancelled action ids."""

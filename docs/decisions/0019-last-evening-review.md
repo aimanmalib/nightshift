@@ -20,6 +20,9 @@ in the time left.
   health probes 10 ms apart, passed it. `config/policy.toml [verify_limits]` now has `seconds_max = 300` for CPU and
   memory, and `times_max = 10`, `interval_s_min = 2`, `interval_s_max = 30` for health. Every committed trace is
   inside them (at most 60 s and 3 probes, probes 2 to 10 s apart).
+- **The halt file fails closed.** `State.halted()` in the actuator returned "not halted" for any error reading
+  `halt.json`. Halt and resume write it atomically, so an unreadable file means damage or tampering: it now counts as
+  halted. A missing file still means not halted (`tests/unit/test_actuator_halt_file.py`).
 - **Name relief as relief.** The `disk` fault writes 1 MB/s into a 64 MB log mount for ten minutes. Rotating the log
   passes the disk check, and the alert comes back about 80 s later; the third return in ten minutes goes to a person
   as flapping. The eval counts the rotation as fixed. README, RESULTS and the form now say "five of six faults fixed,
