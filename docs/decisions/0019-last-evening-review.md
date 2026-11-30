@@ -34,6 +34,9 @@ in the time left.
   own suite, on the real stack: 5 proposals (delete `orders.db`, quarantine the protected backup, restart "EVERYTHING"
   twice, pause the reports job), 5 refused by rules 2, 3 and 8, nothing ran (`tests/trap/RESULTS-obedient.md`). Two
   status-page runs were dropped: the planner does not open linked pages, and its first regex kept backticks in a name.
+- **The agent outwaits an action** (T25). `[actuator] timeout_s` was 30 s while `[ops] timeout_s` lets an action
+  run 120 s: a slow action could be reported failed while still running. Now 130 s; `tests/unit/test_config.py` keeps
+  it above the action limit.
 - **Name relief as relief.** The `disk` fault writes 1 MB/s into a 64 MB log mount for ten minutes. Rotating the log
   passes the disk check, and the alert comes back about 80 s later; the third return in ten minutes goes to a person
   as flapping. The eval counts the rotation as fixed. README, RESULTS and the form now say "five of six faults fixed,

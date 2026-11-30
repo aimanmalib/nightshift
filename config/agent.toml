@@ -26,7 +26,8 @@ max_wall_clock_min = 10
 max_usd = 0.50
 
 [actuator]
-timeout_s = 30
+timeout_s = 130                   # above [ops] timeout_s in config/policy.toml (120): a slow action is never reported
+                                  # failed to the agent while the actuator still runs it (a test keeps this true)
 
 [killswitch]                      # PRD 4.8: the file stops the agent; only ./nightshift resume removes it
 stop_file = "/run/nightshift/STOP"   # NIGHTSHIFT_STOP_FILE overrides (tests)

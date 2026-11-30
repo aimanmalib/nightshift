@@ -43,6 +43,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- The agent waited 30 s for an actuator call while an action may run for 120 s, so a slow action could be reported
+  failed while it was still running; the agent now waits 130 s, and a test keeps it above the action limit.
 - The actuator read a halt file it could not parse as "not halted". It now fails closed: no file means not
   halted, an unreadable or garbled one means halted (ADR 0019).
 - Rule 5 could be walked around: a path named only in an email became trusted after one `http_check` of that path,

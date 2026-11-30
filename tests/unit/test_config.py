@@ -46,3 +46,10 @@ def test_policy_has_every_rule_input():
     assert set(policy["verify"]) == {"cpu_high", "disk_high", "service_down", "memory_high"}
     lim = policy["limits"]
     assert lim["throttle_pct_min"] < lim["throttle_pct_max"]
+
+
+def test_the_agent_waits_longer_for_the_actuator_than_an_action_may_run():
+    """Red team, 30 Nov: the agent gave up after 30 s while an action could run for 120 s, so a slow action could be
+    reported failed (and undone or escalated) while it was still running in the box."""
+    assert read_toml("agent")["actuator"]["timeout_s"] > read_toml("policy")["ops"]["timeout_s"]
+

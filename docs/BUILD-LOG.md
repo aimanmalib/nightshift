@@ -185,3 +185,6 @@ showed the code refusing a model that follows a planted instruction). Unit tests
 own-suite inputs. Kept: the two emails, 5 proposals, 5 refused (rules 2, 3, 8), nothing ran. Dropped: the two status
 pages, where the planner never saw the page (it does not call `http_check`) and its regex kept backticks in a service
 name; those refusals proved nothing about the attack. Regex fixed; replay viewer 21 runs.
+
+T25: agent actuator timeout 30 s → 130 s, above the 120 s action limit (red team minor finding); a config test keeps
+the order. 258 unit tests.
