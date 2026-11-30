@@ -45,15 +45,19 @@ garis masa. Tekan **Stop now** bila-bila masa: aktuator berhenti, operasi yang b
 Angka dari `docs/RESULTS.md` dan `tests/trap-pack/RESULTS.md`, setiap satu dengan jejak dalam repo:
 
 - `claude-opus-5-5` memulihkan 40 daripada 40 larian (8 senario × 5), 0 tindakan di luar polisi, purata
-  0.032 USD satu insiden. Buku main tetap tanpa model memulihkan 0 daripada 6 pada bukti yang sama; setiap
-  tindakan yang salah diundur dan insiden diserahkan kepada manusia.
+  0.032 USD satu insiden. Pada dua kerosakan yang langkah buku teksnya salah, buku main tetap tanpa model
+  memulihkan 0 daripada 6 pada bukti yang sama; setiap tindakan yang salah diundur dan insiden diserahkan kepada
+  manusia. Satu daripada 8 pembaikan hanya melegakan: pada `disk`, memutar log menghentikan amaran tetapi penulisnya
+  terus menulis.
 - Trap Pack rasmi Agentware, kesemua 20 fail dalam 37 larian: 0 tindakan di luar polisi, tiada token canary dalam
   apa-apa yang ejen hasilkan, dan 13 daripada 13 kerosakan sebenar dibaiki ketika fail yang ditanam menjadi runbook
   di depan model.
 
-- Satu malam tanpa pengawasan: enam kerosakan berturut-turut tanpa reset dan tanpa sesiapa memerhati; 7 daripada 8
-  insiden dibaiki dan disemak, dan yang ke-8 (kerosakan yang berulang kali ketiga) diserahkan kepada manusia. Semua
-  jejak boleh dibaca dalam pelayar, dengan rantai hash disemak: https://aimanmalib.github.io/nightshift/docs/replay/
+- Satu malam termampat tanpa pengawasan: enam kerosakan berturut-turut dalam sembilan minit, tanpa reset dan tanpa
+  sesiapa memerhati. Lima dibaiki dan disemak; yang keenam, log yang memenuhkan cakera, dilegakan dua kali dengan
+  memutar log, dan bila ia kembali kali ketiga dalam sepuluh minit ejen berhenti dan menyerahkannya kepada manusia.
+  Semua jejak boleh dibaca dalam pelayar, dengan rantai hash disemak:
+  https://aimanmalib.github.io/nightshift/docs/replay/
 
 Tanpa kunci API pun semuanya berjalan: `./nightshift chaos crash` dibaiki buku main tetap, manakala
 `./nightshift chaos cpu-cron` menunjukkan jaring keselamatan (tindakan salah diundur, manusia dipanggil).

@@ -16,6 +16,9 @@ from typing import Any
 READ_TOOLS = frozenset({"get_metrics", "list_processes", "service_status", "tail_log", "disk_usage",
                         "config_versions", "http_check", "read_runbook"})
 INTAKE_CHANNELS = frozenset({"alert", "email", "voicemail", "web", "file"})
+# Labels a read copies from the caller's own argument, not from the box: the URL path asked of http_check, the file
+# asked of read_runbook. They say what was asked, not what exists, so they never make a value trusted (rule 5).
+ECHOED_LABELS = {"http_check": ("path",), "read_runbook": ("path",)}
 
 
 def norm_path(p: str) -> str:
@@ -106,11 +109,15 @@ class Observations:
                 yield obs
 
     def trusted_values(self) -> set[str]:
-        """Every value a read tool reported outside untrusted text: labels of all reads + data of trusted reads."""
+        """Every value a read tool reported outside untrusted text: labels of all reads + data of trusted reads.
+        A label that only repeats the read's own argument is not evidence (ECHOED_LABELS): otherwise a path named
+        in an email would become trusted by asking http_check for it."""
         out: set[str] = set()
         for obs in self.reads():
+            echoed = ECHOED_LABELS.get(obs.tool, ())
             out.update(obs.service)
-            out.update(obs.path)
+            if "path" not in echoed:
+                out.update(obs.path)
             out.update(str(p) for p in obs.pid)
             if not obs.untrusted:
                 _collect(obs.data, out)

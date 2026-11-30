@@ -25,3 +25,8 @@ that keeps the earlier fixes. Separately, a judge who does not run Docker could 
 - The first version of `night.sh` paired each fault with the first incident that closed after it; a returning leak
   made it pair the wrong ones. It now waits for an incident of the fault's own kind and reports every incident.
 - The viewer shows what a trace holds; replaying policy decisions still needs `./nightshift replay`.
+
+## Seen afterwards
+
+ADR 0019: the night took nine minutes, so README and RESULTS call it a compressed night, and its two disk fixes
+(rows 5 and 6) were relief, not a cure: the fault kept writing and the alert came back.

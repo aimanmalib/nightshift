@@ -288,6 +288,12 @@ def _too_loose(lim: dict, raw: dict, alert_path: str) -> str | None:
         return f"verify seconds {raw['seconds']} is below the limit {lim['seconds_min']}{tail}"
     if "times" in raw and "times_min" in lim and int(raw["times"]) < int(lim["times_min"]):
         return f"verify times {raw['times']} is below the limit {lim['times_min']}{tail}"
+    if "interval_s" in raw and "interval_s_min" in lim and float(raw["interval_s"]) < float(lim["interval_s_min"]):
+        return f"verify interval_s {raw['interval_s']} is below the limit {lim['interval_s_min']}{tail}"
+    hold = "; a check that long would hold the only worker"
+    for key in ("seconds", "times", "interval_s"):
+        if key in raw and f"{key}_max" in lim and float(raw[key]) > float(lim[f"{key}_max"]):
+            return f"verify {key} {raw[key]} is above the limit {lim[f'{key}_max']}{hold}"
     if lim.get("path_is_alert_mount") and raw.get("path") and alert_path \
             and norm_path(str(raw["path"])) != norm_path(alert_path):
         return f"verify path {raw['path']} is not the mount the alert names ({alert_path}); name that one or omit it"

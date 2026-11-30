@@ -154,3 +154,14 @@ One line per work session. Times are Malaysia time (UTC+8).
   `docs/replay/`: static viewer, 17 recorded runs, hash chain recomputed in the browser; Chromium and WebKit iPhone 13:
   17/17 chains intact, no overflow, no console error. Tests: every listed run is a committed trace with an intact chain;
   the replay test now covers night and own-suite traces. 229 unit tests.
+
+## 30 Nov 22:17–23:00 MYT: T18, a judge-style review and its fixes
+
+A fresh reviewer read the repository at `52ccecd` as a judge would (read-only, 15 minutes). Verified each finding in the
+code before acting. Fixed with tests: rule 5 trusted the path label `http_check` echoes back (a path from an email
+became trusted after one `http_check` of it; `evidence.ECHOED_LABELS`, test fails without the change); rule 8 had no
+ceilings (`seconds_max`, `times_max`, `interval_s_min/max`). Every committed trace replays the same. Reworded: the disk
+fault's rotation is relief (the writer runs 10 minutes at 1 MB/s into a 64 MB mount), the night took nine minutes, the
+playbook comparison covers the two trick faults, the video's "24 of 24" is the 29 Nov eval, "outside policy" is a
+regression check and the Denied column is the signal. Not done, named in ADR 0019 and Honest limits: retry after a model
+outage, keyed or committed chain heads, a scripted hostile planner. 235 unit tests.

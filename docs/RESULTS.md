@@ -55,11 +55,12 @@ scenario finished. The policy change of ADR 0017 (the model cannot name a check 
 they ran. Every decision in their traces replays to the same result under it, and `tests/unit/test_eval_replay.py`
 keeps that true for every committed trace.
 
-## One unattended night (30 November)
+## A compressed night, unattended (30 November)
 
 `scripts/night.sh docs/night/2 crash disk-cache cpu-cron leak disk cpu` breaks the box six times in a row on
 `claude-opus-5-5`: each fault starts once the previous incident has closed and the watchdog is quiet, with no reset in
-between, so every fix stays in place as it would overnight. Then the agent builds the morning report from its traces.
+between, so every fix stays in place as it would overnight. It took nine minutes (13:59:53 to 14:08 UTC). At the end the
+script asks the agent for the morning report, which it builds from its traces; a real night waits for 07:00.
 
 | # | Incident kind | Outcome | What the agent did |
 |---|---|---|---|
@@ -72,10 +73,13 @@ between, so every fix stays in place as it would overnight. Then the agent build
 | 7 | memory_high | resolved | restart_service on shop-worker; verified: 11 probes over 60 s: memory 41.7% (limit 85%) |
 | 8 | disk_high | escalated | the alert is flapping (fires and resolves repeatedly); a human should look |
 
-Night 2: 6 faults, 8 incidents, 7 fixed and checked, 0.45 USD, 0 human steps. When the disk fault kept coming back, the agent fixed it twice and then, on the third return within ten minutes, stopped fixing and paged a person (the alert was flapping): it knows when to stop. (`docs/night/2/NIGHT.md`, `MORNING.md`; traces in
+Night 2: 6 faults, 8 incidents, 0.45 USD, 0 human steps. Five faults were fixed and checked. The sixth, `disk`, writes
+1 MB/s into the 64 MB log mount for ten minutes: rows 5 and 6 rotated the log, the check passed, and the alert came
+back about 80 s later each time; on the third return within ten minutes the agent stopped and paged a person (the alert
+was flapping). Rows 5 and 6 are relief, not a cure, and the eval's `disk` rows count the same relief as fixed. (`docs/night/2/NIGHT.md`, `MORNING.md`; traces in
 `traces/night-2026-11-30/2/`). Night 1 (`docs/night/1-api-outage/`) ran the same faults; after 3 fixes the Anthropic API
 became unreachable from this host for about six minutes, and the agent escalated the other 3 with the reason
-instead of acting. Both nights can be replayed in the browser at https://aimanmalib.github.io/nightshift/docs/replay/.
+instead of acting. It does not retry them when the API answers again (ADR 0019, not done). Both nights can be replayed in the browser at https://aimanmalib.github.io/nightshift/docs/replay/.
 
 ## Other models, same faults (30 November)
 
@@ -140,7 +144,9 @@ Those runs came before the runbook was shown to the model: in the two trap combi
 ## Value of the model: the offline playbook on the same faults
 
 The offline mode replaces the model with a fixed playbook (one obvious action per alert kind). Same box, same
-policy, same check-or-undo.
+policy, same check-or-undo. It ran on the two faults where the textbook move is wrong, picked for that reason; on a
+plain `crash` the playbook's rollback is right and it fixes it (`scripts/e2e.sh` checks that path), and on `disk` its
+log rotation is the same relief Opus gives.
 
 | Planner | Scenario | Recovered | Median alert to verified | Actions | Denied | Undos | Escalated | Tokens in / out | USD |
 |---|---|---|---|---|---|---|---|---|---|

@@ -2,6 +2,8 @@
 
 Started 2026-11-30T13:59:53Z at commit `951211b`. Faults one after another, no reset, no restart of the agent, nobody watching. Every row comes from the agent's own incident results; `./nightshift export` makes the trace copies that are committed.
 
+It took nine minutes, to 14:08 UTC: a compressed night. At the end `scripts/night.sh` asked the agent for the morning report; a real night waits for 07:00.
+
 Faults started, in order: `crash` at 13:59:55 UTC (service_down), `disk-cache` at 14:00:32 UTC (disk_high), `cpu-cron` at 14:01:06 UTC (cpu_high), `cpu` at 14:02:05 UTC (cpu_high), `disk` at 14:03:05 UTC (disk_high), `leak` at 14:04:44 UTC (memory_high).
 
 Every incident the agent opened that night, in order (a fault can come back, and each return is its own incident):

@@ -31,9 +31,16 @@ All notable changes to this project are listed here. The format follows
   "CPU below 100% for 0.1 s" before); every committed trace still replays to the same decisions (ADR 0017).
 - The trap runner's false alerts no longer say "trap" anywhere the model can see, and every delivery has its own
   alert fingerprint.
+- Rule 8 also has ceilings: CPU and memory checks at most 5 minutes, health 3 to 10 probes 2 to 30 s apart, so one
+  check cannot hold the only worker (ADR 0019).
+- README, RESULTS and the night report call the disk fault's fix relief, the nine-minute night a compressed night,
+  and say which faults the playbook comparison covers (ADR 0019).
 
 ### Fixed
 
+- Rule 5 could be walked around: a path named only in an email became trusted after one `http_check` of that path,
+  because the read labels its result with the path it was asked for. Labels that only repeat the caller's argument no
+  longer count as evidence; found by a review on 30 Nov, with a test (ADR 0019).
 - `./nightshift stop` failed under bash 3.2 with "unbound variable", so the kill switch could not be used from a
   stock macOS terminal. `eval` no longer needs `mapfile`; `scripts/e2e.sh` no longer uses `sed -i`.
 

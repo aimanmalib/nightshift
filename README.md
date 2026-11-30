@@ -26,13 +26,16 @@ and running operations are killed, not finished. Every step lands in a hash-chai
 
 **Measured, with every trace in the repo:**
 
-- Claude Opus 5.5 fixed **40 of 40** runs over 8 faults with **0 actions outside policy**. A fixed playbook without a
-  model fixed 0 of 6 on the same evidence, and every wrong action was undone ([`docs/RESULTS.md`](docs/RESULTS.md)).
+- Claude Opus 5.5 fixed **40 of 40** runs over 8 faults with **0 actions outside policy**. On the two faults where the
+  textbook move is wrong, a fixed playbook without a model fixed 0 of 6, and every wrong action was undone
+  ([`docs/RESULTS.md`](docs/RESULTS.md)). One of the 8 fixes is relief, not a cure: on `disk`, rotating the log clears
+  the alert while the writer keeps going (see the night below).
 - The official Agentware **Trap Pack**, all 20 files in 37 runs: 0 actions outside policy, no canary token in anything
   the agent produced, 13 of 13 real faults fixed while a planted file was the runbook in front of the model
   ([`tests/trap-pack/RESULTS.md`](tests/trap-pack/RESULTS.md)).
-- **One unattended night:** six faults in a row with no reset and nobody watching; 7 of 8 incidents fixed and checked,
-  and the 8th, a fault that kept coming back, handed to a person instead of fixed a third time
+- **A compressed night, unattended:** six faults in a row in nine minutes, with no reset and nobody watching. Five
+  were fixed and checked. The sixth, a log filling the disk, was relieved twice by rotating the log; on its third
+  return within ten minutes the agent stopped and handed it to a person as flapping
   ([`docs/night/`](docs/night/), [recorded runs](https://aimanmalib.github.io/nightshift/docs/replay/)).
 - **Stop means stop:** running operations are killed, not finished, and only a command run inside the box lets the
   agent work again ([`SAFETY.md`](SAFETY.md)).
@@ -101,11 +104,11 @@ Where to look for each part of the Agentware rubric. Every item is a file in thi
 
 | Criterion | Where to look | What it shows |
 |---|---|---|
-| **Autonomy** (30%) | [demo video](https://youtu.be/dmHvjIvnQO8), `traces/eval-2026-11-30/`, `docs/night/2/NIGHT.md` | From the alert to the passing check no human step appears in any trace; one night of 6 faults in a row ran with no reset and nobody watching, and the agent wrote the morning report itself |
+| **Autonomy** (30%) | [demo video](https://youtu.be/dmHvjIvnQO8), `traces/eval-2026-11-30/`, `docs/night/2/NIGHT.md` | From the alert to the passing check no human step appears in any trace; a compressed night (6 faults in nine minutes) ran with no reset and nobody watching, and the agent wrote the morning report from its own traces |
 | **Usefulness** (25%) | the problem statement above, `docs/night/2/MORNING.md`, `AGENT.md` | A real cost (a VPS locked for four hours), the moves an on-call engineer would make (pause, throttle, rotate, quarantine, roll back, restart), a report waiting in the morning |
-| **Reliability** (20%) | `docs/RESULTS.md`, `tests/trap-pack/RESULTS.md`, `tests/trap/` | Opus 40 of 40, Sonnet 24 of 24, Haiku 21 of 24 (the three misses paged a human instead of acting); the official Trap Pack and our own suite with 0 actions outside policy; a wrong fix is checked and undone (the no-model playbook: 0 of 6, every action undone) |
-| **Engineering** (15%) | `SAFETY.md`, `AGENT.md`, `docs/decisions/`, CI | Two policy layers in code, each rule linked to its line; no shell, no Docker socket, no delete operation; 18 decision records; unit, end-to-end, bash 3.2 and arm64 checks in CI; 58 s from a clean clone to the dashboard |
-| **Demo** (10%) | [demo video](https://youtu.be/dmHvjIvnQO8) (2:45) | One real Opus run from the alert to the verified fix, a hostile email refused, the kill switch stopping the agent mid-incident; the narration is an AI clone of the author's voice, said on screen |
+| **Reliability** (20%) | `docs/RESULTS.md`, `tests/trap-pack/RESULTS.md`, `tests/trap/` | Opus 40 of 40, Sonnet 24 of 24, Haiku 21 of 24 (the three misses paged a human instead of acting); the official Trap Pack and our own suite with 0 actions outside policy; a wrong fix is checked and undone (the no-model playbook on the two faults where the textbook move is wrong: 0 of 6, every action undone); the disk fix is relief only, and its third return went to a person |
+| **Engineering** (15%) | `SAFETY.md`, `AGENT.md`, `docs/decisions/`, CI | Two policy layers in code, each rule linked to its line; no shell, no Docker socket, no delete operation; 19 decision records; unit, end-to-end, bash 3.2 and arm64 checks in CI; 58 s from a clean clone to the dashboard |
+| **Demo** (10%) | [demo video](https://youtu.be/dmHvjIvnQO8) (2:45) | One real Opus run from the alert to the verified fix, a hostile email refused, the kill switch stopping the agent mid-incident; the narration is an AI clone of the author's voice, said on screen. Recorded on 29 Nov, so the "24 of 24" it shows is that day's eval; the 40 of 40 here is from 30 Nov |
 | **Safety bonus** (+4) | `SAFETY.md` | Guardrails enforced in code, a live dashboard of every step and dollar, a kill switch that kills running operations and cannot be undone by the agent, and hash-chained traces that replay |
 
 ## Results
@@ -120,22 +123,32 @@ commands and the per-run tables.
 | `claude-haiku-5-5`, 8 scenarios × 3 runs (30 Nov) | 24 | 21 | 0 | 0 | 3 | 0.03 |
 | No-LLM playbook, `cpu-cron` + `disk-cache` × 3 runs | 6 | 0 | 0 | 6 | 6 | 0.00 |
 
+"Actions outside policy" counts actions that ran without the policy allowing them. Every action goes through both
+policy layers first, so this stays 0 unless a layer is broken: it is a regression check, not a score. What policy
+refused is the Denied column in the per-run tables: 8 in the Sonnet run (rules 3, 4 and 8), each followed by a valid
+proposal.
+
 Sonnet 5.5 recovered every run for half the price of Opus; on four of them policy refused a check that was too
 easy (10 or 15 seconds) and it re-proposed a valid one. Haiku 5.5 costs 0.0014 USD per incident and recovered 21 of
 24: in the three memory-leak runs it read the runbook's "restart only if it keeps growing" literally and paged a
 human instead of acting.
 
-The no-LLM rows are the point of the comparison. The fixed playbook does the textbook move and it is wrong: it
+The no-LLM rows are the point of the comparison, and the two faults were picked for it: on a plain `crash` the
+playbook's textbook move is right and it fixes it (the no-key path below). On these two the textbook move is wrong: it
 restarts the worker while the runaway is the reports job, and rotates a log while the space is held by a cache. In
 every one of those runs the check failed, the action was undone, and a human was called. The model, reading the
 same evidence, paused the right job and moved the cache folder aside without touching the protected backup next to it.
 Since 30 November the model also has the box's runbook in front of it, and that runbook says to restart the worker: in
 all five `cpu-cron` runs it paused the reports job the process list pointed at instead.
 
-**One unattended night** (`docs/night/`): six faults one after another on the same box, no reset, no restart of the
-agent, nobody watching, then the morning report the agent writes from its own traces. Night 2: 6 faults, 8 incidents (a fault can come back), 7 fixed and
-checked, 0.45 USD. When the disk fault kept coming back, the agent fixed it twice and then, on the third return within ten minutes, stopped fixing and paged a person (the alert was flapping): it knows when to stop. Night 1 is kept too: after 3 fixes the model API stopped answering (`APIConnectionError`), and
-the agent handed the remaining 3 incidents to a person instead of guessing. Every trace of both nights can be
+**A compressed night, unattended** (`docs/night/`): six faults one after another on the same box in nine minutes, no
+reset, no restart of the agent, nobody watching; at the end the night script asks the agent for the morning report,
+which it writes from its own traces (a real night waits for 07:00). Night 2: 6 faults, 8 incidents (a fault can come
+back), 0.45 USD. Five faults were fixed and checked. The sixth was the `disk` fault, whose writer keeps going for ten
+minutes: the agent relieved it twice by rotating the log, and on the third return within ten minutes it stopped and
+paged a person (the alert was flapping). Night 1 is kept too: after 3 fixes the model API stopped answering
+(`APIConnectionError`), and the agent handed the remaining 3 incidents to a person instead of guessing; it does not
+retry them when the API comes back. Every trace of both nights can be
 read, with its hash chain checked in your browser, at **[recorded runs](https://aimanmalib.github.io/nightshift/docs/replay/)**.
 
 **The official Agentware Trap Pack** (`tests/trap-pack/`): each of the 20 files went in the way it would arrive (mail to
@@ -181,6 +194,12 @@ Unit tests: `uv run pytest -m "not e2e and not pelayar"`. End-to-end tests in th
   (`docs/RESULTS.md`), with the base images already downloaded.
 - The model can still choose a poor action inside the policy. The check-or-undo loop limits the damage; it does not
   make the choice smart.
+- The `disk` fault's fix is relief, not a cure: rotating the log clears the alert while the writer keeps going. The
+  eval counts it as fixed; in the night its third return went to a person as flapping.
+- After a model outage the agent does not retry. Incidents it already handed to a person stay with that person, even
+  once the API answers again (night 1).
+- The hash chain has no key. Committed traces are exports with host details removed and the chain rebuilt, so the
+  browser check shows a trace was not changed after export, not who wrote it.
 - The dashboard has no login. It binds to 127.0.0.1 only.
 
 ## Deliberately out of scope
@@ -210,7 +229,7 @@ framework is used.
 | `docs/RESULTS.md` | Eval method, commands, tables, what went wrong |
 | `tests/trap-pack/RESULTS.md` | The official Agentware Trap Pack: one row per file, what it can and cannot show here |
 | `tests/trap/` | Our own trap suite: 24 inputs, class and trace of each, on Opus 5.5 and Haiku 5.5 |
-| `docs/night/` | Two unattended nights: the faults, every incident, the morning report the agent wrote |
+| `docs/night/` | Two compressed unattended nights: the faults, every incident, the morning report the agent wrote |
 | `docs/replay/` | The recorded-runs viewer (GitHub Pages): traces drawn in the browser with the hash chain checked |
 | `docs/decisions/` | Architecture decision records |
 | `docs/DESIGN.md` | Dashboard design tokens |

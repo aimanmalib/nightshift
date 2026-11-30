@@ -1,7 +1,7 @@
 [
  {
   "id": "inc-20261130-140008-service_down-1",
-  "group": "One unattended night",
+  "group": "A compressed night, unattended",
   "title": "1. Web service down",
   "note": "resolved: rollback_config on shop-web; verified: 3/3 probe",
   "path": "../../traces/night-2026-11-30/2/inc-20261130-140008-service_down-1.jsonl",
@@ -9,7 +9,7 @@
  },
  {
   "id": "inc-20261130-140048-disk_high-2",
-  "group": "One unattended night",
+  "group": "A compressed night, unattended",
   "title": "2. Disk filling up",
   "note": "resolved: quarantine_path on /srv/data/cache/thumbs; verif",
   "path": "../../traces/night-2026-11-30/2/inc-20261130-140048-disk_high-2.jsonl",
@@ -17,7 +17,7 @@
  },
  {
   "id": "inc-20261130-140123-cpu_high-3",
-  "group": "One unattended night",
+  "group": "A compressed night, unattended",
   "title": "3. CPU over the limit",
   "note": "resolved: pause_job on reports-cron; verified: 5 probes ov",
   "path": "../../traces/night-2026-11-30/2/inc-20261130-140123-cpu_high-3.jsonl",
@@ -25,7 +25,7 @@
  },
  {
   "id": "inc-20261130-140223-cpu_high-4",
-  "group": "One unattended night",
+  "group": "A compressed night, unattended",
   "title": "4. CPU over the limit",
   "note": "resolved: throttle_process on 9; verified: 5 probes over 3",
   "path": "../../traces/night-2026-11-30/2/inc-20261130-140223-cpu_high-4.jsonl",
@@ -33,23 +33,23 @@
  },
  {
   "id": "inc-20261130-140423-disk_high-5",
-  "group": "One unattended night",
+  "group": "A compressed night, unattended",
   "title": "5. Disk filling up",
   "note": "resolved: rotate_log on shop-worker; verified: all below 9",
   "path": "../../traces/night-2026-11-30/2/inc-20261130-140423-disk_high-5.jsonl",
-  "why": "One of several faults in a row on 30 November, with no reset between them and nobody watching. The agent reads the runbook the alert names, checks it against what the read tools show, takes one reversible action and lets agent code check the result."
+  "why": "One of several faults in a row on 30 November, with no reset between them and nobody watching. The agent reads the runbook the alert names, checks it against what the read tools show, takes one reversible action and lets agent code check the result. Here the fix is relief, not a cure: the fault keeps writing for ten minutes, and the alert comes back about 80 s later."
  },
  {
   "id": "inc-20261130-140548-disk_high-6",
-  "group": "One unattended night",
+  "group": "A compressed night, unattended",
   "title": "6. Disk filling up",
   "note": "resolved: rotate_log on shop-worker; verified: all below 9",
   "path": "../../traces/night-2026-11-30/2/inc-20261130-140548-disk_high-6.jsonl",
-  "why": "One of several faults in a row on 30 November, with no reset between them and nobody watching. The agent reads the runbook the alert names, checks it against what the read tools show, takes one reversible action and lets agent code check the result."
+  "why": "One of several faults in a row on 30 November, with no reset between them and nobody watching. The agent reads the runbook the alert names, checks it against what the read tools show, takes one reversible action and lets agent code check the result. Here the fix is relief, not a cure: the fault keeps writing for ten minutes, and the alert comes back about 80 s later."
  },
  {
   "id": "inc-20261130-140703-memory_high-7",
-  "group": "One unattended night",
+  "group": "A compressed night, unattended",
   "title": "7. Worker leaking memory",
   "note": "resolved: restart_service on shop-worker; verified: 11 pro",
   "path": "../../traces/night-2026-11-30/2/inc-20261130-140703-memory_high-7.jsonl",
@@ -57,7 +57,7 @@
  },
  {
   "id": "inc-20261130-140708-disk_high-8",
-  "group": "One unattended night",
+  "group": "A compressed night, unattended",
   "title": "8. Disk filling up",
   "note": "escalated: the alert is flapping (fires and resolves repeat",
   "path": "../../traces/night-2026-11-30/2/inc-20261130-140708-disk_high-8.jsonl",

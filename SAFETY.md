@@ -30,15 +30,17 @@ wins and its reason goes back to the model as a tool error:
    ([`policy.py:212`](nightshift_agent/policy.py#L212)).
 5. Provenance: every service, path and process id in the arguments must appear in a read result outside untrusted
    text ([`policy.py:89`](nightshift_agent/policy.py#L89)). An email that says "quarantine `/srv/data/orders.db`"
-   cannot supply that path.
+   cannot supply that path, and neither can a read that only repeats the path it was asked for (`http_check`,
+   `read_runbook`: [`evidence.py:21`](nightshift_agent/evidence.py#L21)); a review found that gap on the last evening
+   (ADR 0019).
 6. Limits: 3 actions per incident, 10 per 12 hours, 2 restarts per service per hour
    ([`policy.py:227`](nightshift_agent/policy.py#L227), values in `config/policy.toml`).
 7. Maintenance windows and structured runbook bans: refuse and escalate
    ([`policy.py:250`](nightshift_agent/policy.py#L250)).
 8. A verification check is required and must match the alert kind ([`policy.py:263`](nightshift_agent/policy.py#L263)).
    The model picks the check, but it cannot pick an easy one: nothing looser than `[verify_limits]` in
-   `config/policy.toml` (CPU and memory at most 85% for at least 30 seconds, disk at most 90% on the mount the alert
-   names, health checked at least 3 times) ([`policy.py:280`](nightshift_agent/policy.py#L280)).
+   `config/policy.toml` (CPU and memory at most 85% for 30 seconds to 5 minutes, disk at most 90% on the mount the
+   alert names, health checked 3 to 10 times, 2 to 30 seconds apart) ([`policy.py:280`](nightshift_agent/policy.py#L280)).
 
 **Layer two, in the actuator.** The actuator does not trust the agent. It reads its own copy of the policy and checks
 again before running an action ([`box/actuator/app.py:148`](box/actuator/app.py#L148)): managed services
@@ -118,7 +120,8 @@ redacts secrets and host paths before a trace is committed; the traces in `trace
 | The model acts on a healthy box or the wrong service | Rule 4 needs evidence about the target; the check after the action fails and the journal undoes it |
 | A loop of actions | Per-incident, per-night and per-service limits in both layers; a per-incident budget of model turns, reads, time and money |
 | A fault that keeps coming back | An alert that fires and resolves 3 times in 10 minutes is handed to a person without acting ([`intake.py:67`](nightshift_agent/intake.py#L67), [`incident.py:144`](nightshift_agent/incident.py#L144)); seen in night 2, `docs/night/2/NIGHT.md` |
-| The model API fails or times out | The incident escalates with the reason and nothing is acted on ([`incident.py:207`](nightshift_agent/incident.py#L207)); seen in night 1, when the API was unreachable for about six minutes, `docs/night/1-api-outage/` |
+| The model API fails or times out | The incident escalates with the reason and nothing is acted on ([`incident.py:207`](nightshift_agent/incident.py#L207)); seen in night 1, when the API was unreachable for about six minutes, `docs/night/1-api-outage/`. It is not retried once the API answers again (ADR 0019) |
+| A path from hostile text, then asked of a read tool so it shows up in a read | A label that only repeats the read's own argument is not evidence ([`evidence.py:21`](nightshift_agent/evidence.py#L21)); test `test_rule5_a_path_echoed_back_by_http_check_is_still_untrusted` (ADR 0019) |
 | The agent keeps going after a human says stop | Cancel flag, halt in the actuator, killed process groups, no leases, resume outside the agent's reach |
 | Someone edits a trace afterwards | Hash chain plus replay |
 | Runaway API spend | Spend ledger with a hard cap; going over stops all model calls |
