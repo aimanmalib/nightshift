@@ -17,7 +17,7 @@ All notable changes to this project are listed here. The format follows
   `--with` input as its own night, and records where an `AGW-CANARY-` token shows up in what the agent produced.
 - Eval of 30 November on the new code: Opus 5.5 (40 runs), Sonnet 5.5 and Haiku 5.5 (24 runs each), all traces
   committed; our own trap suite on Opus 5.5.
-- `scripts/night.sh`: one unattended night, several faults in a row with no reset and nobody watching, then the
+- `scripts/night.sh`: a compressed unattended night, several faults in a row with no reset and nobody watching, then the
   morning report; two nights recorded in `docs/night/` with their traces.
 - `docs/replay/`: a static viewer for recorded traces that recomputes each hash chain in the browser, served by
   GitHub Pages; `index.html` and `.nojekyll` at the root are for Pages only.

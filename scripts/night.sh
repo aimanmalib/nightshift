@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One unattended night: break the box several times in a row, with no reset, no restart of the agent and nobody
+# A compressed unattended night: break the box several times in a row, with no reset, no restart of the agent and nobody
 # watching, then build the morning report. scripts/night.sh [OUT_DIR] [FAULT...]
 #   default faults: crash disk-cache cpu-cron leak disk cpu      default OUT_DIR: night-<UTC date>
 # Each fault starts only after the previous incident has closed and the watchdog shows no active alert. The box is
@@ -68,7 +68,7 @@ import json, sys
 rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
 incs = [json.loads(l) for l in open(sys.argv[4]) if l.strip()]
 faults = [l.rstrip("\n").split("\t") for l in open(sys.argv[5]) if l.strip()]
-out = [f"# One unattended night", "",
+out = [f"# A compressed night, unattended", "",
        f"Started {sys.argv[2]} at commit `{sys.argv[3]}`. Faults one after another, no reset, no restart of the agent, "
        "nobody watching. Every row comes from the agent's own incident results; `./nightshift export` makes the trace copies that are committed.", "",
        "Faults started, in order: " + ", ".join(f"`{f}` at {t} UTC ({k})" for f, k, t in faults) + ".", "",

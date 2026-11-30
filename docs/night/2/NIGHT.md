@@ -1,4 +1,4 @@
-# One unattended night (night 2)
+# A compressed night, unattended (night 2)
 
 Started 2026-11-30T13:59:53Z at commit `951211b`. Faults one after another, no reset, no restart of the agent, nobody watching. Every row comes from the agent's own incident results; `./nightshift export` makes the trace copies that are committed.
 

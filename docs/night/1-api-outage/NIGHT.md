@@ -1,4 +1,4 @@
-# One unattended night (night 1: the model API went away)
+# A compressed night, unattended (night 1: the model API went away)
 
 Started 2026-11-30T13:38:19Z at commit `951211b`. Faults one after another, no reset, no restart of the agent, nobody watching. Every row comes from the agent's own incident results; the traces are in `traces/night-2026-11-30/1-api-outage/`.
 

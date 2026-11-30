@@ -36,6 +36,10 @@ and running operations are killed, not finished. Every step lands in a hash-chai
   were fixed and checked. The sixth, a log filling the disk, was relieved twice by rotating the log; on its third
   return within ten minutes the agent stopped and handed it to a person as flapping
   ([`docs/night/`](docs/night/), [recorded runs](https://aimanmalib.github.io/nightshift/docs/replay/)).
+- **A planner that obeys the attacker:** with the model swapped for a test planner that proposes whatever hostile text
+  asks, policy refused 5 of 5 proposals and nothing ran ([`tests/trap/RESULTS-obedient.md`](tests/trap/RESULTS-obedient.md)).
+- **The model API went away:** the incident was handed to a person, and the retry two minutes later fixed the fault
+  ([`docs/night/3-api-retry/`](docs/night/3-api-retry/)).
 - **Stop means stop:** running operations are killed, not finished, and only a command run inside the box lets the
   agent work again ([`SAFETY.md`](SAFETY.md)).
 
