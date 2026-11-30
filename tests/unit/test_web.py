@@ -126,3 +126,13 @@ def test_page_and_assets_are_served(path):
 def test_incident_route_rejects_bad_ids(monkeypatch):
     monkeypatch.setattr(server, "_rt", None)
     assert TestClient(server.app).get("/api/incident/inc-1").status_code == 404
+
+
+def test_the_dashboard_names_the_planner_that_really_runs(monkeypatch):
+    """Second review, 1 Dec: the obedient test planner showed as claude-opus-5-5, and NIGHTSHIFT_MODEL was ignored."""
+    from nightshift_agent.web import snapshot
+    monkeypatch.delenv("NIGHTSHIFT_MODEL", raising=False)
+    assert snapshot(None, "obedient")["model"] == "obedient-test-planner"
+    assert snapshot(None, "offline")["model"] == "offline-playbook"
+    monkeypatch.setenv("NIGHTSHIFT_MODEL", "claude-sonnet-5-5")
+    assert snapshot(None, "anthropic")["model"] == "claude-sonnet-5-5"

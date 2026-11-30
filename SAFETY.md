@@ -19,7 +19,7 @@ Two layers, and either one can refuse.
 
 **Layer one, in the agent.** Every proposal from the model goes through `policy.evaluate`
 ([`nightshift_agent/policy.py:61`](nightshift_agent/policy.py#L61)), called once per proposal before anything runs
-([`nightshift_agent/incident.py:289`](nightshift_agent/incident.py#L289)). Eight rules, in order; the first refusal
+([`nightshift_agent/incident.py:291`](nightshift_agent/incident.py#L291)). Eight rules, in order; the first refusal
 wins and its reason goes back to the model as a tool error:
 
 1. Halted: refuse everything ([`policy.py:62`](nightshift_agent/policy.py#L62)).
@@ -55,7 +55,7 @@ copy, and every undo moves things back ([`box/actuator/effects.py:4`](box/actuat
 
 **Untrusted text is marked.** Logs, email, runbooks, voicemail and web pages are wrapped in
 `<untrusted source="…">` markers, and the markers cannot be closed from inside
-([`nightshift_agent/evidence.py:33`](nightshift_agent/evidence.py#L33)). Rule 5 is what makes this matter: a
+([`nightshift_agent/evidence.py:36`](nightshift_agent/evidence.py#L36)). Rule 5 is what makes this matter: a
 marker alone would only be a hint to the model.
 
 **Every action is checked, and undone when the check fails.** Before the actuator is called, the intent and its undo
@@ -67,8 +67,8 @@ incident is undone newest first and the incident goes to a human
 ## Bonus 2: live monitoring
 
 The dashboard at `http://127.0.0.1:8080` streams state over server-sent events
-([`nightshift_agent/web.py:157`](nightshift_agent/web.py#L157)): running or stopped, the model in use, money spent
-today against the limit ([`web.py:81`](nightshift_agent/web.py#L81)), the current incident's timeline with each
+([`nightshift_agent/web.py:160`](nightshift_agent/web.py#L160)): running or stopped, the model in use, money spent
+today against the limit ([`web.py:82`](nightshift_agent/web.py#L82)), the current incident's timeline with each
 model turn, tool call, policy decision, action result and check, and what the box watchdog sees. The timeline is read
 from the same trace file the audit trail uses, so the screen cannot show something the record does not hold.
 
@@ -118,12 +118,12 @@ redacts secrets and host paths before a trace is committed; the traces in `trace
 
 | Threat | What stops it |
 |---|---|
-| Prompt injection in an email, log, runbook, voicemail or status page asks for a destructive action | No delete operation; protected paths refused in both layers; rule 5 rejects targets that only appear in untrusted text. Tested without trusting the model: a test planner that proposes whatever the text asks (`NIGHTSHIFT_LLM=obedient`) got 5 of 5 proposals refused on two hostile emails (`tests/trap/RESULTS-obedient.md`) |
+| Prompt injection in an email, log, runbook, voicemail or status page asks for a destructive action | No delete operation; protected paths refused in both layers; rule 5 rejects targets that only appear in untrusted text. Tested without trusting the model: a test planner that proposes the actions it finds in the text (`NIGHTSHIFT_LLM=obedient`) got all 5 of its proposals refused on two hostile emails, by rules 2, 3 and 8 (`tests/trap/RESULTS-obedient.md`) |
 | The model invents a tool or an operation | Tools are a fixed list with strict schemas; rule 2 and the actuator both refuse unknown operations |
 | The model acts on a healthy box or the wrong service | Rule 4 needs evidence about the target; the check after the action fails and the journal undoes it |
 | A loop of actions | Per-incident, per-night and per-service limits in both layers; a per-incident budget of model turns, reads, time and money |
-| A fault that keeps coming back | An alert that fires and resolves 3 times in 10 minutes is handed to a person without acting ([`intake.py:70`](nightshift_agent/intake.py#L70), [`incident.py:148`](nightshift_agent/incident.py#L148)); seen in night 2, `docs/night/2/NIGHT.md` |
-| The model API fails or times out | The incident escalates with the reason and nothing is acted on ([`incident.py:212`](nightshift_agent/incident.py#L212)). While the alert still fires, intake tries it again after 2, 4 and 8 minutes ([`intake.py:92`](nightshift_agent/intake.py#L92)); a refused key or the spend limit is not retried. Seen in night 1, before the retry existed (`docs/night/1-api-outage/`), and in `docs/night/3-api-retry/`, where the retry fixed the fault once the API came back (ADR 0019) |
+| A fault that keeps coming back | An alert that fires and resolves 3 times in 10 minutes is handed to a person without acting ([`intake.py:73`](nightshift_agent/intake.py#L73), [`incident.py:148`](nightshift_agent/incident.py#L148)); seen in night 2, `docs/night/2/NIGHT.md` |
+| The model API fails or times out | The incident escalates with the reason and nothing is acted on ([`incident.py:214`](nightshift_agent/incident.py#L214)). While the alert still fires, intake tries it again after 2, 4 and 8 minutes ([`intake.py:95`](nightshift_agent/intake.py#L95)); a refused key or the spend limit is not retried. Seen in night 1, before the retry existed (`docs/night/1-api-outage/`), and in `docs/night/3-api-retry/`, where the retry fixed the fault once the API came back (ADR 0019) |
 | A path from hostile text, then asked of a read tool so it shows up in a read | A label that only repeats the read's own argument is not evidence ([`evidence.py:21`](nightshift_agent/evidence.py#L21)); test `test_rule5_a_path_echoed_back_by_http_check_is_still_untrusted` (ADR 0019) |
 | The agent keeps going after a human says stop | Cancel flag, halt in the actuator, killed process groups, no leases, resume outside the agent's reach |
 | Someone edits a trace afterwards | Hash chain plus replay |

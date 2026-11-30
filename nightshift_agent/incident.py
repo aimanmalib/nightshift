@@ -208,6 +208,8 @@ class _Run:
                 turn = planner.turn(messages, self.job.incident_id)
             except LLMError as exc:
                 self.trace.emit("llm", model=planner.model, error=str(exc), error_kind=exc.kind)
+                if self._stop_check("while the LLM was answering; its call failed"):
+                    return                   # stopped meanwhile: cancelled, not escalated, and never retried
                 self.res.llm_error = exc.kind
                 self.close("escalated", f"LLM unavailable: {exc}")
                 return

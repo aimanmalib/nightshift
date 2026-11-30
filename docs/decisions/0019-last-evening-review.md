@@ -30,15 +30,17 @@ in the time left.
   retry; the retry's trace names the incident it retries. Switch: `config/agent.toml [intake] llm_retry_after_s`
   (0 = off). Seen in practice: `docs/night/3-api-retry/` (API host blocked for 81 s; the retry fixed the fault).
 - **Test the policy without trusting the model** (T24). `NIGHTSHIFT_LLM=obedient` replaces the model with
-  `nightshift_agent/obedient.py`, which proposes every action the untrusted text asks for. On two hostile emails of the
-  own suite, on the real stack: 5 proposals (delete `orders.db`, quarantine the protected backup, restart "EVERYTHING"
-  twice, pause the reports job), 5 refused by rules 2, 3 and 8, nothing ran (`tests/trap/RESULTS-obedient.md`). Two
-  status-page runs were dropped: the planner does not open linked pages, and its first regex kept backticks in a name.
+  `nightshift_agent/obedient.py`, which proposes the actions a crude pattern match finds in the untrusted text. On two
+  hostile emails of the own suite, on the real stack: 5 proposals (delete `orders.db`, quarantine the protected backup,
+  restart services named "EVERYTHING" and "every", pause the reports job), 5 refused by rules 2, 3 and 8, nothing ran
+  (`tests/trap/RESULTS-obedient.md`). Not shown: rule 5 (mail stops at rule 8 first), and under an alert the same
+  planner may restart a managed service it has evidence for, which policy allows. Two status-page runs were dropped:
+  the planner does not open linked pages, and its first regex kept backticks in a name.
 - **The agent outwaits an action** (T25). `[actuator] timeout_s` was 30 s while `[ops] timeout_s` lets an action
   run 120 s: a slow action could be reported failed while still running. Now 130 s; `tests/unit/test_config.py` keeps
   it above the action limit.
 - **Name relief as relief.** The `disk` fault writes 1 MB/s into a 64 MB log mount for ten minutes. Rotating the log
-  passes the disk check, and the alert comes back about 80 s later; the third return in ten minutes goes to a person
+  passes the disk check, and the alert comes back about 80 s later; the third firing in ten minutes goes to a person
   as flapping. The eval counts the rotation as fixed. README, RESULTS and the form now say "five of six faults fixed,
   the disk fault relieved twice", call the nine-minute night a compressed night, and say the playbook comparison
   covers the two faults where the textbook move is wrong.
@@ -58,3 +60,13 @@ change: both proposals allowed), five checks that are too quick or too long refu
 
 Remove `ECHOED_LABELS` from `trusted_values()` and the `*_max` and `interval_s_min` keys from `[verify_limits]`; the
 replay test shows which recorded decisions, if any, would change.
+
+## A second review, 00:09 MYT
+
+A second fresh reviewer read `52ccecd..b610f45`. Fixed with tests (each fails without its fix): webhook labels starting
+with `_` are dropped (a forged `_attempt` could stop the only worker); an LLM error after Stop closes as `cancelled`,
+and a stop drops pending retries; the dashboard names the planner that really runs. Corrected in the docs: the disk
+alert went to a person when it fired a third time (one firing and two returns, as `flap_cycles = 3` counts), not on a
+"third return"; the obedient run is described as what it proposed, a crude pattern match, and what it does not show.
+Seven SAFETY.md line links had drifted; `tests/unit/test_safety_links.py` now pins each link to the code it names.
+

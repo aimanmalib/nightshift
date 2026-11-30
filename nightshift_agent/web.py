@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -108,7 +109,9 @@ def snapshot(rt, mode: str) -> dict:
     cfg = read_toml("agent")
     web = cfg["web"]
     ledger = Ledger.from_config(cfg)
-    base = {"mode": mode, "model": "offline-playbook" if mode == "offline" else cfg["llm"]["model"],
+    model = {"offline": "offline-playbook", "obedient": "obedient-test-planner"}.get(mode) \
+        or os.environ.get("NIGHTSHIFT_MODEL", "").strip() or cfg["llm"]["model"]      # what the planner really runs
+    base = {"mode": mode, "model": model,
             "spent_today_usd": spent_today(ledger), "limit_usd": ledger.limit_usd, "now": time.time()}
     if rt is None:
         return base | {"worker": False, "stopped": None, "stop": {}, "current": "", "queued": 0, "focus": "",

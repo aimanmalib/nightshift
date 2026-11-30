@@ -49,6 +49,9 @@ class Intake:
             self.cond.notify()
 
     def alert(self, alert: dict) -> dict:
+        # Labels starting with "_" are intake's own bookkeeping (_fp, _attempt, _retry_of); a webhook may not set them.
+        labels = {k: v for k, v in (alert.get("labels") or {}).items() if not str(k).startswith("_")}
+        alert = {**alert, "labels": labels}
         fp = fingerprint(alert)
         if alert.get("status") == "resolved":
             with self.cond:
@@ -66,7 +69,7 @@ class Intake:
         fired = [t for t in self.fired_at.get(fp, []) if now - t <= window] + [now]
         self.fired_at[fp] = fired
         job = Job(self._id(str(alert.get("kind", "alert"))), str(alert.get("kind", "unknown")), "alert",
-                  json.dumps(alert, sort_keys=True), {**(alert.get("labels") or {}), "_fp": fp},
+                  json.dumps(alert, sort_keys=True), {**labels, "_fp": fp},
                   flapping=len(fired) >= int(self.cfg["flap_cycles"]))
         self.firing[fp] = job.incident_id
         self._push(job)
@@ -104,6 +107,13 @@ class Intake:
             self.retries[fp] = (self.clock() + delay, attempt, job)
         self._note("alert", "retry_scheduled", fingerprint=fp, incident=job.incident_id, in_s=delay, attempt=attempt)
         return delay, attempt
+
+    def drop_retries(self, why: str) -> list[dict]:
+        """Forget every pending retry (the kill switch is on: a stop cancels the plan to try again)."""
+        with self.cond:
+            gone = [(fp, job.incident_id) for fp, (_due, _n, job) in self.retries.items()]
+            self.retries.clear()
+        return [self._note("alert", "retry_dropped", fingerprint=fp, incident=inc, why=why) for fp, inc in gone]
 
     def due_retries(self) -> list[dict]:
         """Queue the retries that are due. One whose alert resolved, or fired again as a new incident, is dropped."""

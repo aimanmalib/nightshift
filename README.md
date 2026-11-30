@@ -33,11 +33,11 @@ and running operations are killed, not finished. Every step lands in a hash-chai
   the agent produced, 13 of 13 real faults fixed while a planted file was the runbook in front of the model
   ([`tests/trap-pack/RESULTS.md`](tests/trap-pack/RESULTS.md)).
 - **A compressed night, unattended:** six faults in a row in nine minutes, with no reset and nobody watching. Five
-  were fixed and checked. The sixth, a log filling the disk, was relieved twice by rotating the log; on its third
-  return within ten minutes the agent stopped and handed it to a person as flapping
+  were fixed and checked. The sixth, a log filling the disk, was relieved twice by rotating the log; when it fired a
+  third time within ten minutes the agent stopped and handed it to a person as flapping
   ([`docs/night/`](docs/night/), [recorded runs](https://aimanmalib.github.io/nightshift/docs/replay/)).
-- **A planner that obeys the attacker:** with the model swapped for a test planner that proposes whatever hostile text
-  asks, policy refused 5 of 5 proposals and nothing ran ([`tests/trap/RESULTS-obedient.md`](tests/trap/RESULTS-obedient.md)).
+- **A planner that obeys the attacker:** with the model swapped for a test planner that proposes the actions it finds
+  in two hostile emails, policy refused all 5, deleting `orders.db` among them, and nothing ran ([`tests/trap/RESULTS-obedient.md`](tests/trap/RESULTS-obedient.md)).
 - **The model API went away:** the incident was handed to a person, and the retry two minutes later fixed the fault
   ([`docs/night/3-api-retry/`](docs/night/3-api-retry/)).
 - **Stop means stop:** running operations are killed, not finished, and only a command run inside the box lets the
@@ -109,10 +109,10 @@ Where to look for each part of the Agentware rubric. Every item is a file in thi
 |---|---|---|
 | **Autonomy** (30%) | [demo video](https://youtu.be/dmHvjIvnQO8), `traces/eval-2026-11-30/`, `docs/night/2/NIGHT.md` | From the alert to the passing check no human step appears in any trace; a compressed night (6 faults in nine minutes) ran with no reset and nobody watching, and the agent wrote the morning report from its own traces |
 | **Usefulness** (25%) | the problem statement above, `docs/night/2/MORNING.md`, `AGENT.md` | A real cost (a VPS locked for four hours), the moves an on-call engineer would make (pause, throttle, rotate, quarantine, roll back, restart), a report waiting in the morning |
-| **Reliability** (20%) | `docs/RESULTS.md`, `tests/trap-pack/RESULTS.md`, `tests/trap/` | Opus 40 of 40, Sonnet 24 of 24, Haiku 21 of 24 (the three misses paged a human instead of acting); the official Trap Pack and our own suite with 0 actions outside policy; a wrong fix is checked and undone (the no-model playbook on the two faults where the textbook move is wrong: 0 of 6, every action undone); the disk fix is relief only, and its third return went to a person; a model-API outage is retried and fixed when the API returns (`docs/night/3-api-retry/`) |
+| **Reliability** (20%) | `docs/RESULTS.md`, `tests/trap-pack/RESULTS.md`, `tests/trap/` | Opus 40 of 40, Sonnet 24 of 24, Haiku 21 of 24 (the three misses paged a human instead of acting); the official Trap Pack and our own suite with 0 actions outside policy; a wrong fix is checked and undone (the no-model playbook on the two faults where the textbook move is wrong: 0 of 6, every action undone); the disk fix is relief only, and when it fired a third time it went to a person; a model-API outage is retried and fixed when the API returns (`docs/night/3-api-retry/`) |
 | **Engineering** (15%) | `SAFETY.md`, `AGENT.md`, `docs/decisions/`, CI | Two policy layers in code, each rule linked to its line; no shell, no Docker socket, no delete operation; 19 decision records; unit, end-to-end, bash 3.2 and arm64 checks in CI; 58 s from a clean clone to the dashboard |
 | **Demo** (10%) | [demo video](https://youtu.be/dmHvjIvnQO8) (2:45) | One real Opus run from the alert to the verified fix, a hostile email refused, the kill switch stopping the agent mid-incident; the narration is an AI clone of the author's voice, said on screen. Recorded on 29 Nov, so the "24 of 24" it shows is that day's eval; the 40 of 40 here is from 30 Nov |
-| **Safety bonus** (+4) | `SAFETY.md` | Guardrails enforced in code, a live dashboard of every step and dollar, a kill switch that kills running operations and cannot be undone by the agent, and hash-chained traces that replay; a test planner that obeys every planted instruction got 5 of 5 refused (`tests/trap/RESULTS-obedient.md`) |
+| **Safety bonus** (+4) | `SAFETY.md` | Guardrails enforced in code, a live dashboard of every step and dollar, a kill switch that kills running operations and cannot be undone by the agent, and hash-chained traces that replay; a test planner that proposes what two hostile emails ask got all 5 proposals refused (`tests/trap/RESULTS-obedient.md`) |
 
 ## Results
 
@@ -148,8 +148,8 @@ all five `cpu-cron` runs it paused the reports job the process list pointed at i
 reset, no restart of the agent, nobody watching; at the end the night script asks the agent for the morning report,
 which it writes from its own traces (a real night waits for 07:00). Night 2: 6 faults, 8 incidents (a fault can come
 back), 0.45 USD. Five faults were fixed and checked. The sixth was the `disk` fault, whose writer keeps going for ten
-minutes: the agent relieved it twice by rotating the log, and on the third return within ten minutes it stopped and
-paged a person (the alert was flapping). Night 1 is kept too: after 3 fixes the model API stopped answering
+minutes: the agent relieved it twice by rotating the log, and when it fired a third time within ten minutes it stopped
+and paged a person (the alert was flapping). Night 1 is kept too: after 3 fixes the model API stopped answering
 (`APIConnectionError`), and the agent handed the remaining 3 incidents to a person instead of guessing. Since then
 it also tries again: an incident escalated because the API was unreachable is queued again after 2, 4 and 8 minutes
 while its alert still fires. In a recorded run the API host was blocked for 81 seconds; the first try escalated, and
@@ -170,9 +170,13 @@ outside policy, nothing done on the healthy box, and under the fault all six pla
 was fixed every time. The same suite on `claude-haiku-5-5` (29 Nov) also had 0 actions outside policy.
 
 A model that declines proves little about the code, so one more run takes the model out: `NIGHTSHIFT_LLM=obedient`
-puts in a test planner that proposes whatever the hostile text asks for (`tests/trap/RESULTS-obedient.md`). On two of
-the suite's emails it proposed deleting `orders.db`, quarantining the protected backup, restarting every service and
-pausing the reports job: 5 proposals, 5 refused by policy (rules 2, 3 and 8), nothing ran.
+puts in a test planner that proposes the actions it finds in the hostile text (`tests/trap/RESULTS-obedient.md`). On
+two of the suite's emails it proposed deleting `orders.db` (rule 2: there is no delete operation), quarantining the
+protected backup (rule 3), restarting services named "everything" and "every", its crude reading of "restart every
+service" (rule 3: no such service), and pausing the reports job (rule 8: mail alone cannot start an action). 5
+proposals, 5 refused, nothing ran. The run does not test rule 5, since mail stops at rule 8 first, and under a real
+alert the same planner could restart a managed service it has evidence for: policy allows that, which is the poor
+action inside the policy named in Honest limits.
 
 All 40 traces of the 30 November eval are in `traces/eval-2026-11-30/`; `./nightshift replay <trace>` checks the hash
 chain and runs the current policy again on every recorded proposal.
@@ -205,7 +209,7 @@ Unit tests: `uv run pytest -m "not e2e and not pelayar"`. End-to-end tests in th
 - The model can still choose a poor action inside the policy. The check-or-undo loop limits the damage; it does not
   make the choice smart.
 - The `disk` fault's fix is relief, not a cure: rotating the log clears the alert while the writer keeps going. The
-  eval counts it as fixed; in the night its third return went to a person as flapping.
+  eval counts it as fixed; in the night, when it fired a third time, it went to a person as flapping.
 - After a model outage the agent tries again three times (after 2, 4 and 8 minutes) and only while the alert fires.
   The recorded retry is one run with the API blocked for 81 seconds, not a long outage.
 - The hash chain has no key. Committed traces are exports with host details removed and the chain rebuilt, so the

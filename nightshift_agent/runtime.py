@@ -81,6 +81,8 @@ class Runtime:
     def _work(self) -> None:
         while not self.stopping.is_set():
             if self.kill.stopped():          # intake keeps queueing; nothing is acted on until resumed (PRD 4.8)
+                if self.intake.retries:
+                    self.intake.drop_retries("the kill switch is on")
                 self.stopping.wait(1.0)
                 continue
             self.intake.due_retries()
@@ -94,7 +96,11 @@ class Runtime:
                 log.exception("incident %s crashed", job.incident_id)
                 res = Result(job.incident_id, job.kind, "escalated", "the agent crashed while handling this incident")
             self.current = ""
-            later = self.intake.retry_after(job, res.status, res.llm_error)
+            try:
+                later = None if self.kill.stopped() else self.intake.retry_after(job, res.status, res.llm_error)
+            except Exception:   # noqa: BLE001 (a retry that cannot be planned must not stop the worker either)
+                log.exception("retry for %s not scheduled", job.incident_id)
+                later = None
             if later:
                 res.reason += (f"; trying again in {later[0]:.0f} s while the alert still fires"
                                f" (attempt {later[1]} of {self.intake.cfg['llm_retry_max']})")

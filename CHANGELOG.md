@@ -7,7 +7,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
-- `NIGHTSHIFT_LLM=obedient`: a test planner that proposes whatever untrusted text asks for, so the policy can
+- `NIGHTSHIFT_LLM=obedient`: a test planner that proposes the actions it finds in untrusted text, so the policy can
   be tested without trusting the model; 5 of 5 proposals refused on two hostile emails (`tests/trap/RESULTS-obedient.md`).
 - Documentation: README, `AGENT.md`, `SAFETY.md` with links from each guardrail to its code, `AI_USAGE.md`,
   community files, and CI (lint, unit tests, end-to-end tests in the no-LLM mode).
@@ -43,6 +43,13 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- A webhook could set intake's own labels (`_attempt`, `_retry_of`): `_attempt: "x"` made the retry planner raise outside
+  the worker's try, which would have stopped the only worker. Incoming labels starting with `_` are dropped, and a retry
+  that cannot be planned no longer stops the worker.
+- A model call that failed after Stop closed the incident as escalated and planned a retry; it now closes as cancelled,
+  and the kill switch drops pending retries.
+- The dashboard named the obedient test planner, and a model set with `NIGHTSHIFT_MODEL`, as the config's model.
+- Seven SAFETY.md line links had drifted with the code; a test now checks that every link points at the code it names.
 - `./nightshift up` and `doctor` said the model was on when only `OPENAI_API_KEY` was set (that adapter is not built,
   so the agent ran offline), and `up` ignored `NIGHTSHIFT_LLM` given in the shell; both now say what the agent runs.
 - The agent waited 30 s for an actuator call while an action may run for 120 s, so a slow action could be reported

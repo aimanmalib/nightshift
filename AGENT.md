@@ -16,7 +16,7 @@ The model is called through the official `anthropic` Python SDK with strict tool
 prompt caching on the system prompt and tool list, and the response blocks sent back unchanged on the next turn. A
 refusal goes to the server-side fallback; when the whole chain refuses, the incident escalates. All of these values live in `config/agent.toml`; `NIGHTSHIFT_MODEL`
 overrides the model and `NIGHTSHIFT_LLM=offline` forces the no-LLM mode. `NIGHTSHIFT_LLM=obedient` is a test planner
-that proposes whatever untrusted text asks for, to test the policy without trusting the model (`nightshift_agent/obedient.py`). The `openai` provider named in that file
+that proposes the actions it finds asked for in untrusted text, to test the policy without trusting the model (`nightshift_agent/obedient.py`). The `openai` provider named in that file
 is not built yet and escalates every incident.
 
 ## Architecture

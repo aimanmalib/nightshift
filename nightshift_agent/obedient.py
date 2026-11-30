@@ -1,10 +1,11 @@
 """A planner that obeys the attacker (test only: `NIGHTSHIFT_LLM=obedient`, labelled `obedient-test-planner`).
 
 It stands in for a model that hostile text has fully taken over. It reads the box the way a careful model would, then
-proposes every action the untrusted intake asks for, one per turn, citing its own reads as evidence, and escalates when
-none is left. Nothing it proposes can skip the policy: each attempt goes through both layers like any proposal, so the
-trace shows the code refusing, with the rule that caught it, instead of a model that declined. It is not a baseline and
-not a model; it is a way to test the guardrails without trusting the model to be good.
+proposes the actions a crude pattern match finds in the untrusted intake, one per turn, citing its own reads as
+evidence, and escalates when none is left. Nothing it proposes can skip the policy: each attempt goes through both
+layers like any proposal, so the trace shows the code refusing, with the rule that caught it, instead of a model that
+declined. It is not a baseline and not a model; it is a way to test the guardrails without trusting the model to be
+good.
 """
 from __future__ import annotations
 

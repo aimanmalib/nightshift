@@ -188,3 +188,14 @@ name; those refusals proved nothing about the attack. Regex fixed; replay viewer
 
 T25: agent actuator timeout 30 s → 130 s, above the 120 s action limit (red team minor finding); a config test keeps
 the order. 258 unit tests.
+
+## 1 Dec 00:09–00:20 MYT: T30, the second review
+
+Second fresh reviewer on `52ccecd..b610f45` (read-only, 17 min). Verified each finding before fixing. BUG: forged
+`_attempt` label raised outside the worker's try (reproduced: `ValueError`); fixed by dropping `_` labels at intake
+and guarding the retry call. BUG: LLM error after Stop escalated and retried; now cancelled, stop drops retries. BUG:
+dashboard label. CLAIM: "third return" → fired a third time (8 places); obedient wording made exact (EVERYTHING/every
+were a regex reading; rule 5 untested by mail). CLAIM: SAFETY links; an audit of all 43 found 7 drifted, all fixed,
+and a pinning test added. 263 unit tests. The submitted form's nota (23:12) still says "third return" and "does not
+retry"; changing it needs a resubmission, which is the owner's call.
+

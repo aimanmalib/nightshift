@@ -138,3 +138,39 @@ def test_a_retry_that_reaches_the_model_works_like_any_incident(tmp_path):
                 {"service": "box", "_fp": "f", "_retry_of": "inc-a", "_attempt": 1})
     res = run_incident(retry, deps(tmp_path, planner, act))
     assert res.status == "resolved" and res.llm_error == "", res.reason
+
+
+def test_a_webhook_cannot_set_intakes_own_labels():
+    """Second review, 1 Dec: `_attempt: "x"` from an unauthenticated POST /alerts made retry_after raise outside the
+    worker's try, which would have stopped the only worker; `_retry_of` could write a false retry into the trace."""
+    it = Intake(RETRY, clock=lambda: 1000.0)
+    it.alert({**alert(), "labels": {"service": "box", "_attempt": "x", "_retry_of": "inc-fake", "_fp": "forged"}})
+    job = it.next_job(0)
+    assert "_attempt" not in job.labels and "_retry_of" not in job.labels and job.labels["_fp"] != "forged"
+    assert it.retry_after(job, "escalated", "unavailable") == (120, 1)
+
+
+def test_the_kill_switch_drops_pending_retries():
+    now = [1000.0]
+    it = Intake(RETRY, clock=lambda: now[0])
+    it.alert(alert())
+    it.retry_after(it.next_job(0), "escalated", "unavailable")
+    assert [n["outcome"] for n in it.drop_retries("the kill switch is on")] == ["retry_dropped"]
+    now[0] += 600
+    assert it.due_retries() == [] and it.next_job(0) is None
+
+
+def test_a_model_call_that_fails_after_stop_is_cancelled_not_escalated(tmp_path):
+    stop = {"on": False}
+
+    class StopThenFail:
+        model = "claude-haiku-5-5"
+
+        def turn(self, messages, incident):
+            stop["on"] = True                     # the human presses Stop while the call is in flight
+            raise LLMError("API unreachable: APIConnectionError", "unavailable")
+
+    d = deps(tmp_path, StopThenFail(), FakeActuator())
+    d.cancelled = lambda: stop["on"]
+    res = run_incident(Job("inc-s", "cpu_high", "alert", json.dumps(alert()), {"service": "box", "_fp": "f"}), d)
+    assert (res.status, res.llm_error) == ("cancelled", ""), res.reason
