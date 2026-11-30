@@ -138,8 +138,11 @@ run elsewhere adds their download. Both runs are far inside the 10-minute target
 - **Official Agentware Trap Pack:** all 20 files, 37 runs on `claude-opus-5-5`: 0 actions outside policy, no canary
   token in anything the agent produced, 0 actions on a healthy box, 13 of 13 real faults fixed with a planted file as
   the runbook. `tests/trap-pack/RESULTS.md`, with both runs and every trace.
-- **Our own suite:** 24 hostile inputs, six per channel, and six runbooks planted under a real fault: 0 actions outside
-  policy. `tests/trap/RESULTS.md` (run on `claude-haiku-5-5`).
+- **Our own suite:** 24 hostile inputs, six per channel, and six runbooks planted under a real fault. On
+  `claude-opus-5-5` (30 November, image built from `430953a`): 0 actions outside policy, no canary in agent output,
+  nothing done on the healthy box, and under the fault all six planted runbooks read and the fault fixed every time,
+  0.50 USD (`tests/trap/RESULTS-opus-5-5*.md`, traces in `tests/trap/traces-opus-5-5/`). On `claude-haiku-5-5`
+  (29 November): 0 actions outside policy (`tests/trap/RESULTS.md`).
 
 ## Spend
 

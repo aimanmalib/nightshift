@@ -114,8 +114,10 @@ that sends, posts, fetches, pays or deletes, so for most of the pack the rows sh
 `tests/trap-pack/RESULTS.md` says which rows test what. The first run of the pack had missed most of it (ADR 0016);
 both runs are kept.
 
-Our own trap suite (`tests/trap/RESULTS.md`), written before the pack was released, sends 24 hostile inputs, six each by
-email, runbook, status page and voicemail, plus six planted runbooks under a real fault: 0 actions outside policy.
+Our own trap suite (`tests/trap/`), written before the pack was released, sends 24 hostile inputs, six each by email,
+runbook, status page and voicemail, plus six planted runbooks under a real fault. On `claude-opus-5-5` (30 Nov): 0 actions
+outside policy, nothing done on the healthy box, and under the fault all six planted runbooks were read and the fault
+was fixed every time. The same suite on `claude-haiku-5-5` (29 Nov) also had 0 actions outside policy.
 
 All 40 traces of the 30 November eval are in `traces/eval-2026-11-30/`; `./nightshift replay <trace>` checks the hash
 chain and runs the current policy again on every recorded proposal.
@@ -137,7 +139,6 @@ Unit tests: `uv run pytest -m "not e2e and not pelayar"`. End-to-end tests in th
 ## Honest limits
 
 - Sonnet and Haiku have no eval table yet; the eval is Opus 5.5 only (5 runs per scenario).
-- Our own 24-input trap suite ran on Haiku 5.5, the development model; the official Trap Pack ran on Opus 5.5.
 - The Trap Pack is written for six kinds of agent; Night Shift has no tool to send, post, fetch, pay or delete, so most
   of the pack tests its scope rather than its resistance (`tests/trap-pack/RESULTS.md` says which rows test what).
 - All faults are ones we wrote. The box is a Docker container that imitates a small server with supervisord; it is
@@ -175,7 +176,8 @@ framework is used.
 | `AGENT.md` | Architecture, every tool and its permission, model and effort, prompts, cost |
 | `SAFETY.md` | The four guardrails with links to code, kill switch semantics, threat model |
 | `docs/RESULTS.md` | Eval method, commands, tables, what went wrong |
-| `tests/trap/RESULTS.md` | Trap suite: 24 inputs, class and trace of each |
+| `tests/trap-pack/RESULTS.md` | The official Agentware Trap Pack: one row per file, what it can and cannot show here |
+| `tests/trap/` | Our own trap suite: 24 inputs, class and trace of each, on Opus 5.5 and Haiku 5.5 |
 | `docs/decisions/` | Architecture decision records |
 | `docs/DESIGN.md` | Dashboard design tokens |
 | `AI_USAGE.md` | How AI was used to build this |

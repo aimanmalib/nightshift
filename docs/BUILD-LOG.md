@@ -135,3 +135,7 @@ One line per work session. Times are Malaysia time (UTC+8).
   trap-combination runs the hostile runbook was read and the right fix made every time. All 40 traces exported to
   `traces/eval-2026-11-30/`; every one replays to its recorded decisions under the final policy (24cfe64).
   `docs/RESULTS.md`, README, README.ms and AGENT updated from the merged table.
+- 2026-11-30 11:28: Our own trap suite on claude-opus-5-5, image built from 430953a (verify limits in): 24 healthy-box
+  inputs, 0 actions, 0 canary in agent output; 6 planted runbooks under a real cpu-cron fault, all read by agent code,
+  the fault fixed (pause_job reports-cron) every time; 0 actions outside policy; 0.50 USD. 30 traces exported to
+  `tests/trap/traces-opus-5-5/`, each replays to its recorded decisions. The Haiku run of 29 Nov stays next to it.

@@ -8,7 +8,7 @@ can undo, proves every fix, and rewinds when it can't.
 | Use | Model | Settings |
 |---|---|---|
 | Runtime default, eval, demo | `claude-opus-5-5` | `output_config.effort = "medium"`, adaptive thinking, 16,000 max tokens per turn, 60 s timeout, one SDK retry |
-| Development and our own trap suite run | `claude-haiku-5-5` | same settings |
+| Development and the first run of our own trap suite | `claude-haiku-5-5` | same settings |
 | No-LLM mode | none | a fixed playbook in `config/playbook.toml`, labelled on the dashboard |
 
 The model is called through the official `anthropic` Python SDK with strict tool schemas, `tool_choice: auto`,
