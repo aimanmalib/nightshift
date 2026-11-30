@@ -18,3 +18,5 @@ video/work/rakam.log
 video/work/bukti/
 video/work/akhir-audio.mp3
 video/work/suara/*.mp3
+# a local run of scripts/trap-pack.sh without an output folder
+tests/trap-pack/runs/latest/

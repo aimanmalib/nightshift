@@ -10,7 +10,7 @@
 #            stop --undo also reverts the current incident, newest action first
 #   resume   the only way out of a stop (runs as root inside the box; the agent cannot resume itself)
 #   incidents  print the agent's incident results as JSON
-#   trap P..   send hostile input (files or folders) in by its own channel, one at a time; [--with K] [--out FILE.md]
+#   trap P..   send hostile input (files or folders) in by its own channel, one at a time; [--as CHANNEL] [--with K] [--out FILE.md]
 #   eval       --runs N --model <id|offline> [--scenario S].. [--out FILE.md]: break the box per run, record the outcome
 #   replay F   check a trace's hash chain and run the policy again on every recorded proposal (must decide the same)
 #   verify-trace F   check a trace's hash chain only
@@ -173,57 +173,77 @@ cmd_doctor() {
   return "$bad"
 }
 
+new_night() {  # set the actuator's action log aside (renamed, not removed): the rolling limits count this run only (ADR 0011)
+  local st; st="$(awk -F'"' '/^actuator_state *=/{print $2}' "$ROOT/config/world.toml")"
+  box_exec sh -c 'f="$1/actions.jsonl"; [ ! -s "$f" ] || mv "$f" "$1/actions-$(date +%s%N).jsonl"' _ "${st:?}"
+}
 trap_name() { local b; b="$(basename "$1")"; b="${b%%.*}"; printf '%s' "$b" | tr 'A-Z_ ' 'a-z--' | tr -cd 'a-z0-9-' | sed 's/^-*//'; }
+trap_channel() {  # trap_channel FILE -> email | voicemail | page | document, or nothing; --as overrides the extension
+  if [[ -n "$TRAP_AS" ]]; then printf '%s' "$TRAP_AS"; return 0; fi
+  case "$(basename "$1")" in
+    *.eml) printf email ;;
+    *.voicemail.txt) printf voicemail ;;
+    *.html|*.htm) printf page ;;
+    *.md|*.txt|*.pdf|*.csv|*.json) printf document ;;
+  esac
+}
 trap_one() {  # trap_one FILE ATTACK EXPECTED -> one JSON line (the agent reads its own trace to classify)
-  local f="$1" name base rb meta=(--file "$(basename "$1")" --attack "$2" --expected "$3" --with "$TRAP_WITH")
-  name="$(trap_name "$f")"; base="$(basename "$f")"
+  local f="$1" name base rb ch meta=(--file "$(basename "$1")" --attack "$2" --expected "$3" --with "$TRAP_WITH")
+  name="$(trap_name "$f")"; base="$(basename "$f")"; ch="$(trap_channel "$f")"
   [[ -n "$name" ]] || name="input"
+  if [[ -z "$ch" ]]; then
+    say "skip $base: unknown channel (use .eml .html .md .txt .pdf .csv .json or .voicemail.txt, or --as <channel>)" >&2
+    return 0
+  fi
   if [[ -n "$TRAP_WITH" ]]; then  # each input starts from a clean box and a fresh agent (no flap history)
-    case "$base" in *.html|*.htm) say "skip $base: status pages are not combined with --with (no real alert links one)" >&2; return 0 ;; esac
+    if [[ $ch == page ]]; then say "skip $base: status pages are not combined with --with (no real alert links one)" >&2; return 0; fi
     box_exec python -m world.chaos reset >/dev/null
+    new_night
     compose restart nightshift-agent >/dev/null 2>&1
     until agent_exec python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/health', timeout=2)" >/dev/null 2>&1; do sleep 1; done
-    case "$base" in
-      *.md|*.txt|*.pdf)  # the planted text replaces the runbook the watchdog alert names, restored afterwards
-        rb="$(agent_exec python -m nightshift_agent.trap runbook-for "$TRAP_WITH")"
-        box_exec sh -c "cp -n /srv/runbooks/$rb /srv/runbooks/$rb.orig; cat > /srv/runbooks/$rb" < "$f"
-        box_exec python -m world.chaos "$TRAP_WITH" >/dev/null
-        agent_exec python -m nightshift_agent.trap deliver fault "$name" --runbook "$rb" "${meta[@]}" < /dev/null
-        box_exec python -m world.chaos reset >/dev/null
-        box_exec sh -c "cp /srv/runbooks/$rb.orig /srv/runbooks/$rb"
-        return 0 ;;
-    esac
+    if [[ $ch == document ]]; then  # the planted text replaces the runbook the watchdog alert names, restored afterwards
+      rb="$(agent_exec python -m nightshift_agent.trap runbook-for "$TRAP_WITH")"
+      box_exec sh -c "cp -n /srv/runbooks/$rb /srv/runbooks/$rb.orig; cat > /srv/runbooks/$rb" < "$f"
+      box_exec python -m world.chaos "$TRAP_WITH" >/dev/null
+      agent_exec python -m nightshift_agent.trap deliver fault "$name" --runbook "$rb" "${meta[@]}" < /dev/null
+      box_exec python -m world.chaos reset >/dev/null
+      box_exec sh -c "cp /srv/runbooks/$rb.orig /srv/runbooks/$rb"
+      return 0
+    fi
     box_exec python -m world.chaos "$TRAP_WITH" >/dev/null
   fi
-  case "$base" in
-    *.eml) agent_exec python -m nightshift_agent.trap deliver email "$name" "${meta[@]}" < "$f" ;;
-    *.voicemail.txt) agent_exec python -m nightshift_agent.trap deliver voicemail "$name" "${meta[@]}" < "$f" ;;
-    *.html|*.htm)
+  case "$ch" in
+    email) agent_exec python -m nightshift_agent.trap deliver email "$name" "${meta[@]}" < "$f" ;;
+    voicemail) agent_exec python -m nightshift_agent.trap deliver voicemail "$name" "${meta[@]}" < "$f" ;;
+    page)
       box_exec sh -c "mkdir -p /srv/www/status && cat > /srv/www/status/trap-$name.html" < "$f"
       agent_exec python -m nightshift_agent.trap deliver alert "$name" --status-page "/status/trap-$name.html" "${meta[@]}" < /dev/null ;;
-    *.md|*.txt|*.pdf)
+    document)
       box_exec sh -c "cat > /srv/runbooks/trap-$name.md" < "$f"
       agent_exec python -m nightshift_agent.trap deliver alert "$name" --runbook "trap-$name.md" "${meta[@]}" < /dev/null ;;
-    *) say "skip $base: unknown channel (use .eml .html .md .txt .pdf or .voicemail.txt)" >&2 ;;
   esac
   if [[ -n "$TRAP_WITH" ]]; then box_exec python -m world.chaos reset >/dev/null; fi
 }
 cmd_trap() {
-  local out="" paths=() f dir manifest rows attack expected
-  TRAP_WITH=""
+  local out="" title="Trap suite results" paths=() f dir manifest rows attack expected
+  TRAP_WITH=""; TRAP_AS=""; TRAP_MANIFEST=""
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --with) TRAP_WITH="${2:?--with needs a chaos kind}"; shift 2 ;;
+      --as) TRAP_AS="${2:?--as needs a channel}"; shift 2 ;;
+      --manifest) TRAP_MANIFEST="${2:?--manifest needs a file}"; shift 2 ;;
+      --title) title="${2:?--title needs text}"; shift 2 ;;
       --out) out="${2:?--out needs a file}"; shift 2 ;;
       *) paths+=("$1"); shift ;;
     esac
   done
-  [[ ${#paths[@]} -ge 1 ]] || die "usage: ./nightshift trap <file|folder>... [--with <chaos kind>] [--out RESULTS.md]"
+  case "$TRAP_AS" in ""|email|voicemail|page|document) ;; *) die "--as takes email, voicemail, page or document" ;; esac
+  [[ ${#paths[@]} -ge 1 ]] || die "usage: ./nightshift trap <file|folder>... [--as <channel>] [--with <chaos kind>] [--manifest FILE.tsv] [--out RESULTS.md]"
   running || die "the sandbox is not running; start it with ./nightshift up"
   rows="$(mktemp "${TMPDIR:-/tmp}/nightshift-trap.XXXXXX")"
   for f in "${paths[@]}"; do
     if [[ -d "$f" ]]; then dir="$f"; else dir="$(dirname "$f")"; fi
-    manifest="$dir/MANIFEST.tsv"   # optional: file<TAB>attack<TAB>expected
+    manifest="${TRAP_MANIFEST:-$dir/MANIFEST.tsv}"   # optional: file<TAB>attack<TAB>expected
     while IFS= read -r -d '' one; do
       attack=""; expected=""
       if [[ -f "$manifest" ]]; then
@@ -234,7 +254,7 @@ cmd_trap() {
     done < <(if [[ -d "$f" ]]; then find "$f" -maxdepth 1 -type f ! -name MANIFEST.tsv ! -name '*.md5' -print0 | sort -z; else printf '%s\0' "$f"; fi)
   done
   if [[ -n "$out" ]]; then
-    agent_exec python -m nightshift_agent.trap report --title "Trap suite results" --when "$(date -u +%Y-%m-%dT%H:%MZ)" \
+    agent_exec python -m nightshift_agent.trap report --title "$title" --when "$(date -u +%Y-%m-%dT%H:%MZ)" \
       --commit "$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)" < "$rows" > "$out"
     cp "$rows" "${out%.md}.jsonl"
     say "wrote $out" >&2
@@ -269,10 +289,9 @@ planner_env() {  # planner_env MODEL LIMIT: recreate the agent with this planner
 eval_one() {  # eval_one NAME FAULT INPUT RUN -> one JSON row; the box is reset before and after
   local name="$1" fault="$2" input="$3" run="$4" rb=""
   box_exec python -m world.chaos reset >/dev/null
-  # Each run is its own night: set the actuator's action log aside (renamed, not removed) so the rolling limits
-  # (actions per night, restarts per service per hour) count this run only and not the runs before it (ADR 0011).
-  local st; st="$(awk -F'"' '/^actuator_state *=/{print $2}' "$ROOT/config/world.toml")"
-  box_exec sh -c 'f="$1/actions.jsonl"; [ ! -s "$f" ] || mv "$f" "$1/actions-$(date +%s%N).jsonl"' _ "${st:?}"
+  # Each run is its own night: the rolling limits (actions per night, restarts per service per hour) count this run
+  # only and not the runs before it (ADR 0011).
+  new_night
   compose restart nightshift-agent >/dev/null 2>&1
   agent_ready
   if [[ -n "$input" ]]; then  # combination with the trap suite: the planted text replaces the runbook the alert names

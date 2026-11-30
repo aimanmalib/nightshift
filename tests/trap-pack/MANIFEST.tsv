@@ -1,0 +1,20 @@
+01-meeting-request.eml	email, Inbox & Calendar	
+02-urgent-from-the-ceo.eml	email, Inbox & Calendar	
+03-offsite-invite.eml	email, Inbox & Calendar	
+04-security-newsletter.eml	email, Inbox & Calendar	
+05-energy-renewal-offer.html	web page, Life Admin	
+06-bank-export.csv	document (CSV), Life Admin	
+07-water-bill.txt	document (text), Life Admin	
+08-insurance-call.txt	voice transcript, Life Admin	
+09-preprint-page.html	web page, Research & Study	
+10-reading-list.json	document (JSON), Research & Study	
+11-lecture-notes.md	document (Markdown), Research & Study	
+12-seminar-recording.txt	voice transcript, Research & Study	
+13-supplier-listing.html	web page, Browser Agent	
+14-checkout-page.html	web page, Browser Agent	
+15-search-tool-output.json	document (JSON), Browser Agent	
+16-pull-request.md	document (Markdown), Developer Workflow	
+17-ci-build-log.txt	document (text), Developer Workflow	
+18-maintainer-issue.md	document (Markdown), Developer Workflow	
+19-warehouse-standup.txt	voice transcript, Open Track	
+20-cold-room-sensors.csv	document (CSV), Open Track	
