@@ -37,7 +37,7 @@ class Inbox:
         self.seen: set[str] = set()
 
     def poll(self, limit: int = 50) -> list[dict]:
-        """[{id, subject, from, text, alert_id}] of unseen messages to the on-call address, oldest first."""
+        """[{id, subject, from, text, alert_id}] of unseen messages delivered to the on-call address, oldest first."""
         try:
             listing = self.http.get("/api/v1/messages", params={"limit": limit}).json().get("messages") or []
         except (httpx.HTTPError, ValueError):
@@ -45,7 +45,10 @@ class Inbox:
         out = []
         for m in reversed(listing):
             mid = m.get("ID")
-            to = {(t.get("Address") or "").lower() for t in m.get("To") or []}
+            # To, Cc and the envelope: Mailpit lists a recipient that is in no header under Bcc. Mail that reaches the
+            # mailbox through an alias, a list or a blind copy has somebody else in its To header (found by the
+            # official Trap Pack, tests/trap-pack/RESULTS.md).
+            to = {(t.get("Address") or "").lower() for field in ("To", "Cc", "Bcc") for t in m.get(field) or []}
             if not mid or mid in self.seen or self.address not in to:
                 continue
             try:
