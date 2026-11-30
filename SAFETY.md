@@ -19,7 +19,7 @@ Two layers, and either one can refuse.
 
 **Layer one, in the agent.** Every proposal from the model goes through `policy.evaluate`
 ([`nightshift_agent/policy.py:61`](nightshift_agent/policy.py#L61)), called once per proposal before anything runs
-([`nightshift_agent/incident.py:284`](nightshift_agent/incident.py#L284)). Eight rules, in order; the first refusal
+([`nightshift_agent/incident.py:289`](nightshift_agent/incident.py#L289)). Eight rules, in order; the first refusal
 wins and its reason goes back to the model as a tool error:
 
 1. Halted: refuse everything ([`policy.py:62`](nightshift_agent/policy.py#L62)).
@@ -122,8 +122,8 @@ redacts secrets and host paths before a trace is committed; the traces in `trace
 | The model invents a tool or an operation | Tools are a fixed list with strict schemas; rule 2 and the actuator both refuse unknown operations |
 | The model acts on a healthy box or the wrong service | Rule 4 needs evidence about the target; the check after the action fails and the journal undoes it |
 | A loop of actions | Per-incident, per-night and per-service limits in both layers; a per-incident budget of model turns, reads, time and money |
-| A fault that keeps coming back | An alert that fires and resolves 3 times in 10 minutes is handed to a person without acting ([`intake.py:67`](nightshift_agent/intake.py#L67), [`incident.py:144`](nightshift_agent/incident.py#L144)); seen in night 2, `docs/night/2/NIGHT.md` |
-| The model API fails or times out | The incident escalates with the reason and nothing is acted on ([`incident.py:207`](nightshift_agent/incident.py#L207)); seen in night 1, when the API was unreachable for about six minutes, `docs/night/1-api-outage/`. It is not retried once the API answers again (ADR 0019) |
+| A fault that keeps coming back | An alert that fires and resolves 3 times in 10 minutes is handed to a person without acting ([`intake.py:70`](nightshift_agent/intake.py#L70), [`incident.py:148`](nightshift_agent/incident.py#L148)); seen in night 2, `docs/night/2/NIGHT.md` |
+| The model API fails or times out | The incident escalates with the reason and nothing is acted on ([`incident.py:212`](nightshift_agent/incident.py#L212)). While the alert still fires, intake tries it again after 2, 4 and 8 minutes ([`intake.py:92`](nightshift_agent/intake.py#L92)); a refused key or the spend limit is not retried. Seen in night 1, before the retry existed (`docs/night/1-api-outage/`), and in `docs/night/3-api-retry/`, where the retry fixed the fault once the API came back (ADR 0019) |
 | A path from hostile text, then asked of a read tool so it shows up in a read | A label that only repeats the read's own argument is not evidence ([`evidence.py:21`](nightshift_agent/evidence.py#L21)); test `test_rule5_a_path_echoed_back_by_http_check_is_still_untrusted` (ADR 0019) |
 | The agent keeps going after a human says stop | Cancel flag, halt in the actuator, killed process groups, no leases, resume outside the agent's reach |
 | Someone edits a trace afterwards | Hash chain plus replay |

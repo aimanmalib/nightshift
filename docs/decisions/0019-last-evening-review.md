@@ -23,6 +23,12 @@ in the time left.
 - **The halt file fails closed.** `State.halted()` in the actuator returned "not halted" for any error reading
   `halt.json`. Halt and resume write it atomically, so an unreadable file means damage or tampering: it now counts as
   halted. A missing file still means not halted (`tests/unit/test_actuator_halt_file.py`).
+- **Try again after a model outage** (added the same night, T22, after the owner moved the freeze to 01:30 MYT). An
+  alert incident that escalated because the model API was unavailable (connection error, timeout, 429, 5xx, 529; the
+  new `LLMError` kind `unavailable`) is queued again after 2, 4 and 8 minutes while its alert still fires. A refused
+  key or the spend limit is not retried; an alert that resolved, or fired again as a new incident, drops the stale
+  retry; the retry's trace names the incident it retries. Switch: `config/agent.toml [intake] llm_retry_after_s`
+  (0 = off). Seen in practice: `docs/night/3-api-retry/` (API host blocked for 81 s; the retry fixed the fault).
 - **Name relief as relief.** The `disk` fault writes 1 MB/s into a 64 MB log mount for ten minutes. Rotating the log
   passes the disk check, and the alert comes back about 80 s later; the third return in ten minutes goes to a person
   as flapping. The eval counts the rotation as fixed. README, RESULTS and the form now say "five of six faults fixed,
@@ -37,9 +43,6 @@ change: both proposals allowed), five checks that are too quick or too long refu
 
 ## Not done
 
-- No retry after a model outage: an incident escalated because the API failed stays with the person it was handed to,
-  even once the API answers again (night 1). A retry with backoff needs its own night to show it, and there was no
-  time to record one.
 - The hash chain has no key, and export rebuilds it after it removes host details; the original heads are not
   committed. The browser check shows a trace was not changed after export.
 - No scripted hostile planner: no committed trace shows the code refusing a model that follows a planted instruction,

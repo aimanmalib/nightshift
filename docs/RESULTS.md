@@ -79,7 +79,16 @@ back about 80 s later each time; on the third return within ten minutes the agen
 was flapping). Rows 5 and 6 are relief, not a cure, and the eval's `disk` rows count the same relief as fixed. (`docs/night/2/NIGHT.md`, `MORNING.md`; traces in
 `traces/night-2026-11-30/2/`). Night 1 (`docs/night/1-api-outage/`) ran the same faults; after 3 fixes the Anthropic API
 became unreachable from this host for about six minutes, and the agent escalated the other 3 with the reason
-instead of acting. It does not retry them when the API answers again (ADR 0019, not done). Both nights can be replayed in the browser at https://aimanmalib.github.io/nightshift/docs/replay/.
+instead of acting. That night the agent did not try again; since T22 it does (next section). Both nights can be replayed in the browser at https://aimanmalib.github.io/nightshift/docs/replay/.
+
+## The model API goes away, then comes back (30 November)
+
+`docs/night/3-api-retry/NIGHT.md`, commit `e6adf60`, `claude-opus-5-5`. The API host was blocked inside the agent's
+container for 81 seconds (an `/etc/hosts` entry) while `cpu-cron` ran. Incident 1 escalated with `APIConnectionError`
+and acted on nothing; its alert still fired, so intake queued it again two minutes later, with the API back. Incident
+2 named incident 1 as the one it retried, paused `reports-cron`, and passed a 30-second CPU check (6.2%). Retries come
+after 2, 4 and 8 minutes, only while the alert fires, and never after a refused key or the spend limit (ADR 0019).
+Traces: `traces/night-2026-11-30/3-api-retry/`.
 
 ## Other models, same faults (30 November)
 

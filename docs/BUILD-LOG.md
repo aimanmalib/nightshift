@@ -168,3 +168,14 @@ outage, keyed or committed chain heads, a scripted hostile planner. 235 unit tes
 
 T19 (same evening): the actuator's halt file fails closed (a garbled or unreadable `halt.json` counted as "not halted");
 7 tests, 3 of which fail without the change; SAFETY.md line links moved with the code. 242 unit tests.
+
+## 30 Nov 23:17 MYT onward: freeze moved to 01:30 by the owner; T21–T23
+
+Kit lessons applied: judging quick start above the walkthrough and the disk caveat out of the top block (PL-06/07,
+`semak-entri` all green). The red team's open Reliability finding built behind a switch (PL-42): T22 retries an alert
+incident escalated because the model API was unavailable, after 2, 4 and 8 minutes while the alert fires (12 tests).
+Measured on the real stack at `e6adf60`: API host blocked in the agent container for 81 s during `cpu-cron`; incident 1
+escalated with `APIConnectionError`, incident 2 two minutes later paused `reports-cron` and passed its check. Two traces
+exported (0 redactions, chain heads unchanged) into `traces/night-2026-11-30/3-api-retry/` and the replay viewer (19
+runs). Found while documenting: T22 had moved four SAFETY.md line links (the link checker only checks that a line is
+not blank); fixed.

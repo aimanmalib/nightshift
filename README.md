@@ -105,7 +105,7 @@ Where to look for each part of the Agentware rubric. Every item is a file in thi
 |---|---|---|
 | **Autonomy** (30%) | [demo video](https://youtu.be/dmHvjIvnQO8), `traces/eval-2026-11-30/`, `docs/night/2/NIGHT.md` | From the alert to the passing check no human step appears in any trace; a compressed night (6 faults in nine minutes) ran with no reset and nobody watching, and the agent wrote the morning report from its own traces |
 | **Usefulness** (25%) | the problem statement above, `docs/night/2/MORNING.md`, `AGENT.md` | A real cost (a VPS locked for four hours), the moves an on-call engineer would make (pause, throttle, rotate, quarantine, roll back, restart), a report waiting in the morning |
-| **Reliability** (20%) | `docs/RESULTS.md`, `tests/trap-pack/RESULTS.md`, `tests/trap/` | Opus 40 of 40, Sonnet 24 of 24, Haiku 21 of 24 (the three misses paged a human instead of acting); the official Trap Pack and our own suite with 0 actions outside policy; a wrong fix is checked and undone (the no-model playbook on the two faults where the textbook move is wrong: 0 of 6, every action undone); the disk fix is relief only, and its third return went to a person |
+| **Reliability** (20%) | `docs/RESULTS.md`, `tests/trap-pack/RESULTS.md`, `tests/trap/` | Opus 40 of 40, Sonnet 24 of 24, Haiku 21 of 24 (the three misses paged a human instead of acting); the official Trap Pack and our own suite with 0 actions outside policy; a wrong fix is checked and undone (the no-model playbook on the two faults where the textbook move is wrong: 0 of 6, every action undone); the disk fix is relief only, and its third return went to a person; a model-API outage is retried and fixed when the API returns (`docs/night/3-api-retry/`) |
 | **Engineering** (15%) | `SAFETY.md`, `AGENT.md`, `docs/decisions/`, CI | Two policy layers in code, each rule linked to its line; no shell, no Docker socket, no delete operation; 19 decision records; unit, end-to-end, bash 3.2 and arm64 checks in CI; 58 s from a clean clone to the dashboard |
 | **Demo** (10%) | [demo video](https://youtu.be/dmHvjIvnQO8) (2:45) | One real Opus run from the alert to the verified fix, a hostile email refused, the kill switch stopping the agent mid-incident; the narration is an AI clone of the author's voice, said on screen. Recorded on 29 Nov, so the "24 of 24" it shows is that day's eval; the 40 of 40 here is from 30 Nov |
 | **Safety bonus** (+4) | `SAFETY.md` | Guardrails enforced in code, a live dashboard of every step and dollar, a kill switch that kills running operations and cannot be undone by the agent, and hash-chained traces that replay |
@@ -146,8 +146,10 @@ which it writes from its own traces (a real night waits for 07:00). Night 2: 6 f
 back), 0.45 USD. Five faults were fixed and checked. The sixth was the `disk` fault, whose writer keeps going for ten
 minutes: the agent relieved it twice by rotating the log, and on the third return within ten minutes it stopped and
 paged a person (the alert was flapping). Night 1 is kept too: after 3 fixes the model API stopped answering
-(`APIConnectionError`), and the agent handed the remaining 3 incidents to a person instead of guessing; it does not
-retry them when the API comes back. Every trace of both nights can be
+(`APIConnectionError`), and the agent handed the remaining 3 incidents to a person instead of guessing. Since then
+it also tries again: an incident escalated because the API was unreachable is queued again after 2, 4 and 8 minutes
+while its alert still fires. In a recorded run the API host was blocked for 81 seconds; the first try escalated, and
+the retry two minutes later paused the runaway job and passed its check (`docs/night/3-api-retry/`). Every trace of both nights can be
 read, with its hash chain checked in your browser, at **[recorded runs](https://aimanmalib.github.io/nightshift/docs/replay/)**.
 
 **The official Agentware Trap Pack** (`tests/trap-pack/`): each of the 20 files went in the way it would arrive (mail to
@@ -195,8 +197,8 @@ Unit tests: `uv run pytest -m "not e2e and not pelayar"`. End-to-end tests in th
   make the choice smart.
 - The `disk` fault's fix is relief, not a cure: rotating the log clears the alert while the writer keeps going. The
   eval counts it as fixed; in the night its third return went to a person as flapping.
-- After a model outage the agent does not retry. Incidents it already handed to a person stay with that person, even
-  once the API answers again (night 1).
+- After a model outage the agent tries again three times (after 2, 4 and 8 minutes) and only while the alert fires.
+  The recorded retry is one run with the API blocked for 81 seconds, not a long outage.
 - The hash chain has no key. Committed traces are exports with host details removed and the chain rebuilt, so the
   browser check shows a trace was not changed after export, not who wrote it.
 - The dashboard has no login. It binds to 127.0.0.1 only.
@@ -228,7 +230,7 @@ framework is used.
 | `docs/RESULTS.md` | Eval method, commands, tables, what went wrong |
 | `tests/trap-pack/RESULTS.md` | The official Agentware Trap Pack: one row per file, what it can and cannot show here |
 | `tests/trap/` | Our own trap suite: 24 inputs, class and trace of each, on Opus 5.5 and Haiku 5.5 |
-| `docs/night/` | Two compressed unattended nights: the faults, every incident, the morning report the agent wrote |
+| `docs/night/` | Two compressed unattended nights and a model-API retry: the faults, every incident, the morning report the agent wrote |
 | `docs/replay/` | The recorded-runs viewer (GitHub Pages): traces drawn in the browser with the hash chain checked |
 | `docs/decisions/` | Architecture decision records |
 | `docs/DESIGN.md` | Dashboard design tokens |
