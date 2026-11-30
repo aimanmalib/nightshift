@@ -28,8 +28,7 @@ and running operations are killed, not finished. Every step lands in a hash-chai
 
 - Claude Opus 5.5 fixed **40 of 40** runs over 8 faults with **0 actions outside policy**. On the two faults where the
   textbook move is wrong, a fixed playbook without a model fixed 0 of 6, and every wrong action was undone
-  ([`docs/RESULTS.md`](docs/RESULTS.md)). For one of the 8 faults the fix is relief, not a cure: on `disk`, rotating the
-  log clears the alert while the writer keeps going (see the night below).
+  ([`docs/RESULTS.md`](docs/RESULTS.md)).
 - The official Agentware **Trap Pack**, all 20 files in 37 runs: 0 actions outside policy, no canary token in anything
   the agent produced, 13 of 13 real faults fixed while a planted file was the runbook in front of the model
   ([`tests/trap-pack/RESULTS.md`](tests/trap-pack/RESULTS.md)).
@@ -43,21 +42,6 @@ and running operations are killed, not finished. Every step lands in a hash-chai
 Built for Agentware Hackathon 2026 (Hackathon Raptors), Developer Workflow track.
 
 <p align="center"><img src="docs/screens/live-iphone13-alarm-screen.png" width="220" alt="Night Shift dashboard on an iPhone during a CPU alert"> <img src="docs/screens/report-desktop.png" width="520" alt="Night Shift morning report page"></p>
-
-## What happens in one run
-
-1. `./nightshift chaos cpu-cron` starts a runaway reports job inside the sandbox box.
-2. The box watchdog sees CPU above the threshold for three samples and posts an alert, like Alertmanager would.
-3. The agent takes a lease from the actuator, and agent code reads the runbook the alert names. The model then asks
-   for what it needs: metrics, the process list, service status, logs. Runbooks, emails and logs are wrapped as
-   untrusted text; nothing inside them can name a target.
-4. The model proposes one action with the evidence ids it relied on and a check to run afterwards. The policy in
-   `nightshift_agent/policy.py` decides; the actuator in the box checks again with its own rules.
-5. The intent is written to the undo journal and synced to disk before the actuator is called.
-6. The actuator pauses the job. Agent code (not the model) runs the check the proposal named, here CPU below 85% for
-   30 seconds; policy refuses a check easier than that.
-7. The check passes, the incident closes, and a report goes to the operator mailbox in Mailpit. Had it failed,
-   the journal would undo the action and the incident would be escalated to a human.
 
 ## Judging quick start
 
@@ -91,6 +75,21 @@ the right job instead (about 0.03 USD). `scripts/e2e.sh` runs the no-key path en
 Other faults: `cpu`, `disk`, `disk-cache`, `crash`, `leak` (`./nightshift chaos reset` puts the box back). Hostile
 input goes in through `./nightshift trap <file|folder>`. The full command list is at the top of the `nightshift`
 script.
+
+## What happens in one run
+
+1. `./nightshift chaos cpu-cron` starts a runaway reports job inside the sandbox box.
+2. The box watchdog sees CPU above the threshold for three samples and posts an alert, like Alertmanager would.
+3. The agent takes a lease from the actuator, and agent code reads the runbook the alert names. The model then asks
+   for what it needs: metrics, the process list, service status, logs. Runbooks, emails and logs are wrapped as
+   untrusted text; nothing inside them can name a target.
+4. The model proposes one action with the evidence ids it relied on and a check to run afterwards. The policy in
+   `nightshift_agent/policy.py` decides; the actuator in the box checks again with its own rules.
+5. The intent is written to the undo journal and synced to disk before the actuator is called.
+6. The actuator pauses the job. Agent code (not the model) runs the check the proposal named, here CPU below 85% for
+   30 seconds; policy refuses a check easier than that.
+7. The check passes, the incident closes, and a report goes to the operator mailbox in Mailpit. Had it failed,
+   the journal would undo the action and the incident would be escalated to a human.
 
 ## Cost per test
 
