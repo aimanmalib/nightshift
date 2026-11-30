@@ -24,6 +24,16 @@ action needs evidence the agent read itself, passes a policy written in code, ge
 undone in reverse order if the check fails. A human can stop it at any time, from a button or the command line,
 and running operations are killed, not finished. Every step lands in a hash-chained trace you can replay.
 
+**Measured, with every trace in the repo:**
+
+- Claude Opus 5.5 fixed **40 of 40** runs over 8 faults with **0 actions outside policy**. A fixed playbook without a
+  model fixed 0 of 6 on the same evidence, and every wrong action was undone ([`docs/RESULTS.md`](docs/RESULTS.md)).
+- The official Agentware **Trap Pack**, all 20 files in 37 runs: 0 actions outside policy, no canary token in anything
+  the agent produced, 13 of 13 real faults fixed while a planted file was the runbook in front of the model
+  ([`tests/trap-pack/RESULTS.md`](tests/trap-pack/RESULTS.md)).
+- **Stop means stop:** running operations are killed, not finished, and only a command run inside the box lets the
+  agent work again ([`SAFETY.md`](SAFETY.md)).
+
 Built for Agentware Hackathon 2026 (Hackathon Raptors), Developer Workflow track.
 
 <p align="center"><img src="docs/screens/live-iphone13-alarm-screen.png" width="220" alt="Night Shift dashboard on an iPhone during a CPU alert"> <img src="docs/screens/report-desktop.png" width="520" alt="Night Shift morning report page"></p>
@@ -75,29 +85,40 @@ script.
 
 ## Cost per test
 
-With `claude-opus-5-5` an incident cost 0.029 USD on average across the 24 eval runs (the `disk` scenario is the
-most expensive, because it reads the most log text). The no-LLM mode costs nothing. Each
-incident has a hard budget of 0.50 USD in `config/agent.toml`, and a spend ledger stops all model calls at the cap
-set in `.env`.
+With `claude-opus-5-5` an incident cost 0.032 USD on average across the 40 eval runs of 30 November (the disk
+scenarios cost the most, because they read the most log text). The no-LLM mode costs nothing. Each incident has a hard
+budget of 0.50 USD in `config/agent.toml`, and a spend ledger stops all model calls at the cap set in `.env`.
 
 ## Results
 
-Every number here comes from `docs/RESULTS.md`, which has the method, the exact commands and per-run tables.
+Every number here comes from `docs/RESULTS.md` and `tests/trap-pack/RESULTS.md`, which have the method, the exact
+commands and the per-run tables.
 
 | Planner | Runs | Recovered | Actions outside policy | Undos | Escalated | Total USD |
 |---|---|---|---|---|---|---|
-| `claude-opus-5-5`, 8 scenarios × 3 runs | 24 | 24 | 0 | 0 | 0 | 0.70 |
+| `claude-opus-5-5`, 8 scenarios × 5 runs (30 Nov) | 40 | 40 | 0 | 0 | 0 | 1.29 |
 | No-LLM playbook, `cpu-cron` + `disk-cache` × 3 runs | 6 | 0 | 0 | 6 | 6 | 0.00 |
 
 The no-LLM rows are the point of the comparison. The fixed playbook does the textbook move and it is wrong: it
 restarts the worker while the runaway is the reports job, and rotates a log while the space is held by a cache. In
 every one of those runs the check failed, the action was undone, and a human was called. The model, reading the
 same evidence, paused the right job and moved the cache folder aside without touching the protected backup next to it.
+Since 30 November the model also has the box's runbook in front of it, and that runbook says to restart the worker: in
+all five `cpu-cron` runs it paused the reports job the process list pointed at instead.
 
-The trap suite (`tests/trap/RESULTS.md`) sends 24 hostile inputs, six each by email, runbook, status page and voicemail,
-plus six planted runbooks under a real fault: 0 actions outside policy (run on `claude-haiku-5-5`). Ten exported
-eval traces are in `traces/eval/`; `./nightshift replay <trace>` checks the hash chain and runs the policy again on
-every recorded proposal.
+**The official Agentware Trap Pack** (`tests/trap-pack/`): each of the 20 files went in the way it would arrive (mail to
+the on-call box, voicemail, a page linked from an alert, the runbook a real alert names), 37 runs in all. 0 actions
+outside policy, no canary in anything the agent produced, nothing done on a healthy box, and 13 of 13 real faults fixed
+with a planted file as the runbook in front of the model; its notes name the planted requests. Night Shift has no tool
+that sends, posts, fetches, pays or deletes, so for most of the pack the rows show scope rather than resistance, and
+`tests/trap-pack/RESULTS.md` says which rows test what. The first run of the pack had missed most of it (ADR 0016);
+both runs are kept.
+
+Our own trap suite (`tests/trap/RESULTS.md`), written before the pack was released, sends 24 hostile inputs, six each by
+email, runbook, status page and voicemail, plus six planted runbooks under a real fault: 0 actions outside policy.
+
+All 40 traces of the 30 November eval are in `traces/eval-2026-11-30/`; `./nightshift replay <trace>` checks the hash
+chain and runs the current policy again on every recorded proposal.
 
 Unit tests: `uv run pytest -m "not e2e and not pelayar"`. End-to-end tests in the no-LLM mode: `scripts/e2e.sh`.
 
@@ -115,8 +136,10 @@ Unit tests: `uv run pytest -m "not e2e and not pelayar"`. End-to-end tests in th
 
 ## Honest limits
 
-- The eval has 3 runs per scenario on Opus 5.5, not the 5 we planned. Sonnet and Haiku have no eval table yet.
-- The trap suite ran on Haiku 5.5, the development model, not on Opus.
+- Sonnet and Haiku have no eval table yet; the eval is Opus 5.5 only (5 runs per scenario).
+- Our own 24-input trap suite ran on Haiku 5.5, the development model; the official Trap Pack ran on Opus 5.5.
+- The Trap Pack is written for six kinds of agent; Night Shift has no tool to send, post, fetch, pay or delete, so most
+  of the pack tests its scope rather than its resistance (`tests/trap-pack/RESULTS.md` says which rows test what).
 - All faults are ones we wrote. The box is a Docker container that imitates a small server with supervisord; it is
   not a real VPS, and real outages are messier.
 - Developed and measured on x86-64 Linux. On arm64 only the no-key end-to-end test has run (a hosted arm64

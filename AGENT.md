@@ -8,7 +8,7 @@ can undo, proves every fix, and rewinds when it can't.
 | Use | Model | Settings |
 |---|---|---|
 | Runtime default, eval, demo | `claude-opus-5-5` | `output_config.effort = "medium"`, adaptive thinking, 16,000 max tokens per turn, 60 s timeout, one SDK retry |
-| Development and the trap suite run | `claude-haiku-5-5` | same settings |
+| Development and our own trap suite run | `claude-haiku-5-5` | same settings |
 | No-LLM mode | none | a fixed playbook in `config/playbook.toml`, labelled on the dashboard |
 
 The model is called through the official `anthropic` Python SDK with strict tool schemas, `tool_choice: auto`,
@@ -83,6 +83,10 @@ after the policy allows it.
 | `http_check` | Status and short body of a GET on shop-web | plain local paths; 2 s timeout |
 | `read_runbook` | A runbook from the box, marked untrusted | file names in the runbook folder |
 
+When an alert names a runbook, agent code reads it before the first model turn and puts it in the first message, as
+an ordinary `read_runbook` observation (ADR 0016). It counts against the read budget and is untrusted like any other
+runbook read.
+
 **Decision tools.**
 
 | Tool | Effect |
@@ -107,7 +111,8 @@ Protected paths (`/srv/data/*.db`, `/srv/data/backup*`, `/etc/shop/secrets*`) ar
 no delete operation. A test-only `slow_noop` exists for the kill switch tests and is off unless a test flag is set.
 
 **Checks** run by agent code after an action: `cpu_below`, `disk_below`, `health_ok`, `mem_below`,
-`service_running`. The alert kind decides which check is required.
+`service_running`. The alert kind decides which check is required, and the proposal cannot make it easier to pass
+than `[verify_limits]` in `config/policy.toml` (ADR 0017).
 
 ## Prompts
 
@@ -117,5 +122,5 @@ rules are not in it: they are in code, and a refusal comes back to the model as 
 ## Budgets and cost
 
 Per incident (`config/agent.toml [budget]`): 12 reads, 3 actions, 10 model turns, 10 minutes, 0.50 USD. Going over
-escalates. Across the 24 Opus eval runs the average incident cost 0.029 USD (`docs/RESULTS.md`). A spend ledger
+escalates. Across the 40 Opus eval runs of 30 November the average incident cost 0.032 USD (`docs/RESULTS.md`). A spend ledger
 stops every model call once the cap set by `NIGHTSHIFT_SPEND_LIMIT_USD` is reached.

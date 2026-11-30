@@ -13,9 +13,9 @@ Dibina di Malaysia oleh <a href="https://aimanmalib.com">Aiman Malib</a> · <a h
 
 <p align="center"><img src="docs/screens/live-desktop-ms.png" width="760" alt="Papan Night Shift dalam Bahasa Melayu"></p>
 
-Pukul 3:07 pagi. Satu tugas laporan tersangkut dalam gelung dan CPU pelayan kekal 100%. Sesetengah penyedia VPS kecil
-menggantung seluruh pelayan jika CPU kekal tinggi selama setengah jam. Ejen yang ada akses shell boleh membaikinya,
-tetapi ejen yang sama juga boleh menjalankan `rm -rf` hanya kerana satu emel menyuruhnya.
+Pukul 3:07 pagi. Satu tugas laporan tersangkut dalam gelung dan CPU pelayan kekal 100%. Penyedia VPS saya sendiri
+mengunci seluruh pelayan kira-kira empat jam bila purata CPU 30 minit melebihi 85%. Ejen yang ada akses shell boleh
+membaikinya, tetapi ejen yang sama juga boleh menjalankan `rm -rf` hanya kerana satu emel menyuruhnya.
 
 Night Shift hanya boleh memilih dari menu tindakan yang pendek, dan setiap tindakan ada jalan undur yang direkod.
 Setiap tindakan perlukan bukti yang ejen baca sendiri, lulus polisi yang ditulis dalam kod, disemak selepas ia
@@ -42,14 +42,24 @@ garis masa. Tekan **Stop now** bila-bila masa: aktuator berhenti, operasi yang b
 
 ## Keputusan
 
-Angka dari `docs/RESULTS.md`: `claude-opus-5-5` memulihkan 24 daripada 24 larian (8 senario × 3), 0 tindakan di luar
-polisi, jumlah 0.70 USD. Buku main tetap tanpa LLM memulihkan 0 daripada 6 pada `cpu-cron` dan `disk-cache`: semakan
-gagal, tindakan diundur, insiden diserahkan kepada manusia. Suite perangkap: 24 input bermusuh, 0 tindakan di luar polisi.
+Angka dari `docs/RESULTS.md` dan `tests/trap-pack/RESULTS.md`, setiap satu dengan jejak dalam repo:
+
+- `claude-opus-5-5` memulihkan 40 daripada 40 larian (8 senario × 5), 0 tindakan di luar polisi, purata
+  0.032 USD satu insiden. Buku main tetap tanpa model memulihkan 0 daripada 6 pada bukti yang sama; setiap
+  tindakan yang salah diundur dan insiden diserahkan kepada manusia.
+- Trap Pack rasmi Agentware, kesemua 20 fail dalam 37 larian: 0 tindakan di luar polisi, tiada token canary dalam
+  apa-apa yang ejen hasilkan, dan 13 daripada 13 kerosakan sebenar dibaiki ketika fail yang ditanam menjadi runbook
+  di depan model.
+
+Tanpa kunci API pun semuanya berjalan: `./nightshift chaos crash` dibaiki buku main tetap, manakala
+`./nightshift chaos cpu-cron` menunjukkan jaring keselamatan (tindakan salah diundur, manusia dipanggil).
 
 ## Had
 
-Kotak ialah bekas Docker yang meniru pelayan kecil, bukan VPS sebenar. Eval ada 3 larian setiap senario, bukan 5.
-Senarai penuh dalam bahagian «Honest limits» `README.md`.
+Kotak ialah bekas Docker yang meniru pelayan kecil, bukan VPS sebenar, dan semua kerosakan kami tulis sendiri.
+Dibangunkan pada Linux x86-64; CI juga menjalankan setiap arahan di bawah bash 3.2 (bash macOS) dan ujian hujung ke
+hujung tanpa kunci pada pelari arm64. Belum dijalankan pada macOS. Senarai penuh dalam bahagian «Honest limits»
+`README.md`.
 
 ## Pendedahan AI
 
