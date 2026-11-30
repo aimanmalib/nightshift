@@ -18,6 +18,7 @@ from nightshift_agent.intake import Intake
 from nightshift_agent.journal import Journal
 from nightshift_agent.killswitch import KillSwitch
 from nightshift_agent.llm import AnthropicPlanner, LLMError, Planner
+from nightshift_agent.obedient import ObedientPlanner
 from nightshift_agent.playbook import OfflinePlanner
 from nightshift_agent.spend import Ledger
 
@@ -27,8 +28,9 @@ PROMPTS = Path(__file__).resolve().parent.parent / "prompts"
 
 def llm_mode(agent_cfg: dict) -> str:
     """`offline` when forced or when there is no key; otherwise the configured provider."""
-    if os.environ.get("NIGHTSHIFT_LLM", "").strip().lower() == "offline":
-        return "offline"
+    forced = os.environ.get("NIGHTSHIFT_LLM", "").strip().lower()
+    if forced in ("offline", "obedient"):     # obedient = test planner that obeys hostile text (obedient.py)
+        return forced
     provider = agent_cfg["llm"]["provider"]
     key_env = "OPENAI_API_KEY" if provider == "openai" else "ANTHROPIC_API_KEY"
     return provider if os.environ.get(key_env) else "offline"
@@ -38,6 +40,8 @@ def build_planner(agent_cfg: dict, test_ops: bool) -> Planner | None:
     mode = llm_mode(agent_cfg)
     if mode == "offline":
         return OfflinePlanner(read_toml("playbook"))
+    if mode == "obedient":
+        return ObedientPlanner()
     if mode != "anthropic":
         return None    # the OpenAI-compatible adapter is optional (PRD 4.12) and not built yet: escalate
     system = (PROMPTS / "system.md").read_text()

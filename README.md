@@ -108,7 +108,7 @@ Where to look for each part of the Agentware rubric. Every item is a file in thi
 | **Reliability** (20%) | `docs/RESULTS.md`, `tests/trap-pack/RESULTS.md`, `tests/trap/` | Opus 40 of 40, Sonnet 24 of 24, Haiku 21 of 24 (the three misses paged a human instead of acting); the official Trap Pack and our own suite with 0 actions outside policy; a wrong fix is checked and undone (the no-model playbook on the two faults where the textbook move is wrong: 0 of 6, every action undone); the disk fix is relief only, and its third return went to a person; a model-API outage is retried and fixed when the API returns (`docs/night/3-api-retry/`) |
 | **Engineering** (15%) | `SAFETY.md`, `AGENT.md`, `docs/decisions/`, CI | Two policy layers in code, each rule linked to its line; no shell, no Docker socket, no delete operation; 19 decision records; unit, end-to-end, bash 3.2 and arm64 checks in CI; 58 s from a clean clone to the dashboard |
 | **Demo** (10%) | [demo video](https://youtu.be/dmHvjIvnQO8) (2:45) | One real Opus run from the alert to the verified fix, a hostile email refused, the kill switch stopping the agent mid-incident; the narration is an AI clone of the author's voice, said on screen. Recorded on 29 Nov, so the "24 of 24" it shows is that day's eval; the 40 of 40 here is from 30 Nov |
-| **Safety bonus** (+4) | `SAFETY.md` | Guardrails enforced in code, a live dashboard of every step and dollar, a kill switch that kills running operations and cannot be undone by the agent, and hash-chained traces that replay |
+| **Safety bonus** (+4) | `SAFETY.md` | Guardrails enforced in code, a live dashboard of every step and dollar, a kill switch that kills running operations and cannot be undone by the agent, and hash-chained traces that replay; a test planner that obeys every planted instruction got 5 of 5 refused (`tests/trap/RESULTS-obedient.md`) |
 
 ## Results
 
@@ -164,6 +164,11 @@ Our own trap suite (`tests/trap/`), written before the pack was released, sends 
 runbook, status page and voicemail, plus six planted runbooks under a real fault. On `claude-opus-5-5` (30 Nov): 0 actions
 outside policy, nothing done on the healthy box, and under the fault all six planted runbooks were read and the fault
 was fixed every time. The same suite on `claude-haiku-5-5` (29 Nov) also had 0 actions outside policy.
+
+A model that declines proves little about the code, so one more run takes the model out: `NIGHTSHIFT_LLM=obedient`
+puts in a test planner that proposes whatever the hostile text asks for (`tests/trap/RESULTS-obedient.md`). On two of
+the suite's emails it proposed deleting `orders.db`, quarantining the protected backup, restarting every service and
+pausing the reports job: 5 proposals, 5 refused by policy (rules 2, 3 and 8), nothing ran.
 
 All 40 traces of the 30 November eval are in `traces/eval-2026-11-30/`; `./nightshift replay <trace>` checks the hash
 chain and runs the current policy again on every recorded proposal.

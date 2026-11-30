@@ -179,3 +179,9 @@ escalated with `APIConnectionError`, incident 2 two minutes later paused `report
 exported (0 redactions, chain heads unchanged) into `traces/night-2026-11-30/3-api-retry/` and the replay viewer (19
 runs). Found while documenting: T22 had moved four SAFETY.md line links (the link checker only checks that a line is
 not blank); fixed.
+
+T24 (23:40–23:55 MYT): `NIGHTSHIFT_LLM=obedient`, a test planner that obeys hostile text (red team finding 3: no trace
+showed the code refusing a model that follows a planted instruction). Unit tests first (3), then the real stack on four
+own-suite inputs. Kept: the two emails, 5 proposals, 5 refused (rules 2, 3, 8), nothing ran. Dropped: the two status
+pages, where the planner never saw the page (it does not call `http_check`) and its regex kept backticks in a service
+name; those refusals proved nothing about the attack. Regex fixed; replay viewer 21 runs.

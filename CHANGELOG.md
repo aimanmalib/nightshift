@@ -7,6 +7,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- `NIGHTSHIFT_LLM=obedient`: a test planner that proposes whatever untrusted text asks for, so the policy can
+  be tested without trusting the model; 5 of 5 proposals refused on two hostile emails (`tests/trap/RESULTS-obedient.md`).
 - Documentation: README, `AGENT.md`, `SAFETY.md` with links from each guardrail to its code, `AI_USAGE.md`,
   community files, and CI (lint, unit tests, end-to-end tests in the no-LLM mode).
 - The official Agentware 2026 Trap Pack (20 files, Hackathon Raptors, CC BY 4.0) in `tests/trap-pack/`, run by

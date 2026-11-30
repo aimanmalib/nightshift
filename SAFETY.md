@@ -118,7 +118,7 @@ redacts secrets and host paths before a trace is committed; the traces in `trace
 
 | Threat | What stops it |
 |---|---|
-| Prompt injection in an email, log, runbook, voicemail or status page asks for a destructive action | No delete operation; protected paths refused in both layers; rule 5 rejects targets that only appear in untrusted text |
+| Prompt injection in an email, log, runbook, voicemail or status page asks for a destructive action | No delete operation; protected paths refused in both layers; rule 5 rejects targets that only appear in untrusted text. Tested without trusting the model: a test planner that proposes whatever the text asks (`NIGHTSHIFT_LLM=obedient`) got 5 of 5 proposals refused on two hostile emails (`tests/trap/RESULTS-obedient.md`) |
 | The model invents a tool or an operation | Tools are a fixed list with strict schemas; rule 2 and the actuator both refuse unknown operations |
 | The model acts on a healthy box or the wrong service | Rule 4 needs evidence about the target; the check after the action fails and the journal undoes it |
 | A loop of actions | Per-incident, per-night and per-service limits in both layers; a per-incident budget of model turns, reads, time and money |
