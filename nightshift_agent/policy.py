@@ -41,6 +41,7 @@ class Incident:
     alert_kind: str
     actions: list[dict] = field(default_factory=list)          # {"op", "target"} taken in this incident
     failed_verify: list[dict] = field(default_factory=list)    # {"op", "target"} whose verification failed
+    alert_path: str = ""                                        # the mount a disk alert names (labels.path), if any
 
 
 @dataclass(frozen=True)
@@ -103,8 +104,8 @@ def evaluate(policy: dict, proposal: ops.Proposal, ctx: Context) -> Decision:
     if refusal:
         return _refuse(7, refusal, target, escalate=True)
 
-    # 8. A verification spec is required and must match the alert kind.
-    refusal = _verify(policy, proposal.verify, ctx.incident.alert_kind)
+    # 8. A verification spec is required, must match the alert kind and cannot be looser than [verify_limits].
+    refusal = _verify(policy, proposal.verify, ctx.incident)
     if refusal:
         return _refuse(8, refusal, target)
     return Decision(True, 0, "allowed", False, target)
@@ -259,7 +260,8 @@ def _window(policy: dict, op: str, args: ops._Args, spec: ops.ActionSpec, ctx: C
     return None
 
 
-def _verify(policy: dict, raw: dict | None, alert_kind: str) -> str | None:
+def _verify(policy: dict, raw: dict | None, incident: Incident) -> str | None:
+    alert_kind = incident.alert_kind
     required = policy["verify"].get(alert_kind)
     if required is None:
         return f"no verification is defined for alert kind {alert_kind!r}; escalate instead"
@@ -272,6 +274,23 @@ def _verify(policy: dict, raw: dict | None, alert_kind: str) -> str | None:
         model.model_validate({**_fill(model), **raw})
     except ValidationError as exc:
         return f"invalid verify spec: {_short(exc)}"
+    return _too_loose((policy.get("verify_limits") or {}).get(required) or {}, raw, incident.alert_path)
+
+
+def _too_loose(lim: dict, raw: dict, alert_path: str) -> str | None:
+    """The model picks the check, so it must not be able to pick an easy one (CPU below 100%, for a tenth of a second,
+    or a disk that was never full). Only values the proposal gives are compared: the defaults that fill the rest
+    (config/agent.toml [verify]) are inside the limits, which a test keeps true."""
+    tail = "; the check may be stricter than the limit, never looser"
+    if "pct" in raw and "pct_max" in lim and float(raw["pct"]) > float(lim["pct_max"]):
+        return f"verify pct {raw['pct']} is above the limit {lim['pct_max']}{tail}"
+    if "seconds" in raw and "seconds_min" in lim and float(raw["seconds"]) < float(lim["seconds_min"]):
+        return f"verify seconds {raw['seconds']} is below the limit {lim['seconds_min']}{tail}"
+    if "times" in raw and "times_min" in lim and int(raw["times"]) < int(lim["times_min"]):
+        return f"verify times {raw['times']} is below the limit {lim['times_min']}{tail}"
+    if lim.get("path_is_alert_mount") and raw.get("path") and alert_path \
+            and norm_path(str(raw["path"])) != norm_path(alert_path):
+        return f"verify path {raw['path']} is not the mount the alert names ({alert_path}); name that one or omit it"
     return None
 
 

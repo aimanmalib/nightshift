@@ -41,7 +41,8 @@ class Replayed:
 def context(ev: dict) -> policy.Context:
     state = ev.get("incident_state") or {}
     incident = policy.Incident(str(ev.get("incident_id", "")), str(ev.get("alert_kind", "")),
-                               list(state.get("actions") or []), list(state.get("failed_verify") or []))
+                               list(state.get("actions") or []), list(state.get("failed_verify") or []),
+                               str(state.get("alert_path") or ""))   # traces before the verify limits have none
     return policy.Context(halted=bool(ev.get("halted")), obs=Observations.from_snapshot(ev.get("obs") or []),
                           incident=incident, history=tuple(ev.get("history") or []),
                           now=datetime.fromisoformat(ev["now"]), test_ops=bool(ev.get("test_ops", False)))

@@ -220,3 +220,24 @@ class _Stdin:
     def read(self) -> str:
         return self.text
 
+
+
+def test_every_committed_trace_replays_the_same_under_the_current_policy():
+    """Traces in traces/ and tests/trap-pack/traces/ were recorded by earlier builds. The policy in config/policy.toml
+    must still make the recorded decision on every recorded proposal, so `./nightshift replay` agrees with them."""
+    import json as _json
+    from pathlib import Path as _Path
+
+    from nightshift_agent import replay as _replay
+    from nightshift_agent.config import read_toml as _read
+
+    root = _Path(__file__).resolve().parents[2]
+    files = sorted(root.glob("traces/eval*/*.jsonl")) + sorted(root.glob("tests/trap-pack/traces/*/*.jsonl"))
+    assert len(files) >= 50
+    decisions = 0
+    for f in files:
+        events = [_json.loads(line) for line in f.read_text().splitlines() if line.strip()]
+        for r in _replay.replay(events, _read("policy")):
+            decisions += 1
+            assert r.same, (f.name, r.recorded, r.replayed)
+    assert decisions > 0

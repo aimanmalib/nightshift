@@ -118,7 +118,8 @@ class _Run:
         self.budget = deps.agent_cfg["budget"]
         self.obs = Observations()
         self.trace = Trace(deps.trace_dir, job.incident_id)
-        self.state = policy.Incident(job.incident_id, job.kind)
+        self.state = policy.Incident(job.incident_id, job.kind,
+                                     alert_path=str(job.labels.get("path") or "") if job.channel == "alert" else "")
         self.res = Result(job.incident_id, job.kind)
         self.lease = ""
         self.acted_at = 0.0
@@ -284,7 +285,8 @@ class _Run:
         self.trace.emit("decided", proposal=prop.model_dump(), decision=decision.as_dict(),
                         obs=self.obs.snapshot(), history=list(self.deps.history), now=ctx.now.isoformat(),
                         halted=ctx.halted, test_ops=ctx.test_ops, alert_kind=self.job.kind,
-                        incident_state={"actions": self.state.actions, "failed_verify": self.state.failed_verify})
+                        incident_state={"actions": self.state.actions, "failed_verify": self.state.failed_verify,
+                                        "alert_path": self.state.alert_path})
         if not decision.allowed:
             if decision.escalate:
                 self.close("escalated", f"policy rule {decision.rule} ({decision.rule_name}): {decision.reason}",

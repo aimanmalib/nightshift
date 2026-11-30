@@ -158,3 +158,50 @@ def test_same_inputs_same_decision_after_snapshot_round_trip():
     again = Observations.from_snapshot(obs.snapshot())
     p = prop("quarantine_path", {"path": "/srv/data/tmp/export-old"}, ["obs-1"], {"check": "disk_below"})
     assert decide(p, ctx(obs, "disk_high")) == decide(p, ctx(again, "disk_high"))
+
+
+LIMITS = {**POLICY, "verify_limits": read_toml("policy")["verify_limits"]}
+
+
+@pytest.mark.parametrize("kind,verify,needle", [
+    ("cpu_high", {"check": "cpu_below", "pct": 99, "seconds": 30}, "pct 99 is above the limit 85"),
+    ("cpu_high", {"check": "cpu_below", "pct": 85, "seconds": 0.1}, "seconds 0.1 is below the limit 30"),
+    ("memory_high", {"check": "mem_below", "pct": 100}, "above the limit 85"),
+    ("service_down", {"check": "health_ok", "service": "shop-web", "times": 1}, "times 1 is below the limit 3"),
+    ("disk_high", {"check": "disk_below", "pct": 95}, "above the limit 90"),
+])
+def test_rule8_refuses_a_check_easier_than_the_limits(kind, verify, needle):
+    d = decide(prop("pause_job", {"name": "reports-cron"}, ["obs-1"], verify), ctx(store(PROCS), kind), LIMITS)
+    assert (d.allowed, d.rule) == (False, 8) and needle in d.reason, d.reason
+
+
+@pytest.mark.parametrize("verify", [
+    {"check": "cpu_below", "pct": 85, "seconds": 30},     # what Opus proposes
+    {"check": "cpu_below", "pct": 50, "seconds": 120},    # stricter is always fine
+    {"check": "cpu_below"},                               # defaults from agent.toml fill the rest
+])
+def test_rule8_allows_checks_at_or_inside_the_limits(verify):
+    assert decide(prop("pause_job", {"name": "reports-cron"}, ["obs-1"], verify), ctx(store(PROCS)), LIMITS).allowed
+
+
+def test_rule8_disk_check_must_watch_the_mount_the_alert_names():
+    def on(path, alert_path="/var/log/shop"):
+        v = {"check": "disk_below", "pct": 90} | ({"path": path} if path else {})
+        inc = Incident("inc-1", "disk_high", alert_path=alert_path)
+        p = prop("pause_job", {"name": "reports-cron"}, ["obs-1"], v)
+        return decide(p, ctx(store(PROCS), incident=inc), LIMITS)
+    wrong = on("/quarantine")
+    assert (wrong.allowed, wrong.rule) == (False, 8) and "not the mount the alert names" in wrong.reason
+    assert on("/var/log/shop/").allowed and on(None).allowed          # same mount (normalised), or every mount
+    assert on("/srv/data", alert_path="").allowed                     # an alert without a path: no mount to hold to
+
+
+def test_verify_defaults_and_limits_agree_with_the_watchdog():
+    lim, dflt = read_toml("policy")["verify_limits"], read_toml("agent")["verify"]
+    w = read_toml("world")["watchdog"]
+    for check in ("cpu_below", "mem_below"):
+        assert dflt[check]["pct"] <= lim[check]["pct_max"] and dflt[check]["seconds"] >= lim[check]["seconds_min"]
+    assert dflt["disk_below"]["pct"] <= lim["disk_below"]["pct_max"]
+    assert dflt["health_ok"]["times"] >= lim["health_ok"]["times_min"]
+    assert lim["cpu_below"]["pct_max"] <= w["cpu_high_pct"] and lim["mem_below"]["pct_max"] <= w["memory_high_pct"]
+    assert lim["disk_below"]["pct_max"] <= w["disk_high_pct"]

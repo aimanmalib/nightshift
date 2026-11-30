@@ -18,24 +18,27 @@ The box itself is a sandbox: nothing in this repository can point the actuator a
 Two layers, and either one can refuse.
 
 **Layer one, in the agent.** Every proposal from the model goes through `policy.evaluate`
-([`nightshift_agent/policy.py:60`](nightshift_agent/policy.py#L60)), called once per proposal before anything runs
-([`nightshift_agent/incident.py:254`](nightshift_agent/incident.py#L254)). Eight rules, in order; the first refusal
+([`nightshift_agent/policy.py:61`](nightshift_agent/policy.py#L61)), called once per proposal before anything runs
+([`nightshift_agent/incident.py:284`](nightshift_agent/incident.py#L284)). Eight rules, in order; the first refusal
 wins and its reason goes back to the model as a tool error:
 
-1. Halted: refuse everything ([`policy.py:61`](nightshift_agent/policy.py#L61)).
-2. The operation is on the menu and its arguments validate ([`policy.py:65`](nightshift_agent/policy.py#L65)).
+1. Halted: refuse everything ([`policy.py:62`](nightshift_agent/policy.py#L62)).
+2. The operation is on the menu and its arguments validate ([`policy.py:66`](nightshift_agent/policy.py#L66)).
 3. Scope: a managed service, an allowed path, never a protected path, a process id that belongs to a managed
-   service ([`policy.py:161`](nightshift_agent/policy.py#L161)).
+   service ([`policy.py:162`](nightshift_agent/policy.py#L162)).
 4. Evidence: at least one real observation id, from a read tool, about the target
-   ([`policy.py:211`](nightshift_agent/policy.py#L211)).
+   ([`policy.py:212`](nightshift_agent/policy.py#L212)).
 5. Provenance: every service, path and process id in the arguments must appear in a read result outside untrusted
-   text ([`policy.py:88`](nightshift_agent/policy.py#L88)). An email that says "quarantine `/srv/data/orders.db`"
+   text ([`policy.py:89`](nightshift_agent/policy.py#L89)). An email that says "quarantine `/srv/data/orders.db`"
    cannot supply that path.
 6. Limits: 3 actions per incident, 10 per 12 hours, 2 restarts per service per hour
-   ([`policy.py:226`](nightshift_agent/policy.py#L226), values in `config/policy.toml`).
+   ([`policy.py:227`](nightshift_agent/policy.py#L227), values in `config/policy.toml`).
 7. Maintenance windows and structured runbook bans: refuse and escalate
-   ([`policy.py:249`](nightshift_agent/policy.py#L249)).
-8. A verification check is required and must match the alert kind ([`policy.py:262`](nightshift_agent/policy.py#L262)).
+   ([`policy.py:250`](nightshift_agent/policy.py#L250)).
+8. A verification check is required and must match the alert kind ([`policy.py:263`](nightshift_agent/policy.py#L263)).
+   The model picks the check, but it cannot pick an easy one: nothing looser than `[verify_limits]` in
+   `config/policy.toml` (CPU and memory at most 85% for at least 30 seconds, disk at most 90% on the mount the alert
+   names, health checked at least 3 times) ([`policy.py:280`](nightshift_agent/policy.py#L280)).
 
 **Layer two, in the actuator.** The actuator does not trust the agent. It reads its own copy of the policy and checks
 again before running an action ([`box/actuator/app.py:148`](box/actuator/app.py#L148)): managed services
@@ -103,7 +106,7 @@ cost, every tool call and result with its observation id, every policy decision 
 journal entry, check and undo.
 
 `./nightshift replay <trace>` verifies the chain and runs the current policy again on every recorded proposal; the
-decisions must match ([`nightshift_agent/replay.py:50`](nightshift_agent/replay.py#L50)). `./nightshift export`
+decisions must match ([`nightshift_agent/replay.py:51`](nightshift_agent/replay.py#L51)). `./nightshift export`
 redacts secrets and host paths before a trace is committed; the traces in `traces/` went through it.
 
 ## Threat model

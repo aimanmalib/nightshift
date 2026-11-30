@@ -27,6 +27,12 @@ disk_high = "disk_below"
 service_down = "health_ok"
 memory_high = "mem_below"
 
+[verify_limits]                   # rule 8: the model names the check; it may make it stricter than this, never looser
+cpu_below = { pct_max = 85, seconds_min = 30 }      # at most the watchdog's cpu_high_pct (config/world.toml)
+mem_below = { pct_max = 85, seconds_min = 30 }      # at most memory_high_pct
+disk_below = { pct_max = 90, path_is_alert_mount = true }   # at most disk_high_pct, on the mount the alert names
+health_ok = { times_min = 3 }
+
 [[windows]]
 name = "nightly export"
 service = "shop-worker"
