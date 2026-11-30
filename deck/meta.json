@@ -32,7 +32,7 @@
   "links": []
  },
  {
-  "text": "Agentware Hackathon 2026 · Developer Workflow\nJudging\nTry it\nRecorded runs, no install: https://aimanmalib.github.io/nightshift/docs/replay/\nDemo video, 164 s: https://youtu.be/EpsXha3ymTM\nRun it: clone, ./nightshift up, then ./nightshift chaos crash; with no key the fixed playbook fixes it, and on cpu-cron its wrong move is undone.\nCode, traces and 19 decision records: https://github.com/aimanmalib/nightshift",
+  "text": "Agentware Hackathon 2026 · Developer Workflow\nJudging\nTry it\nRecorded runs, no install: https://aimanmalib.github.io/nightshift/docs/replay/\nDemo video, 165 s: https://youtu.be/EpsXha3ymTM\nRun it: clone, ./nightshift up, then ./nightshift chaos crash; with no key the fixed playbook fixes it, and on cpu-cron its wrong move is undone.\nCode, traces and 19 decision records: https://github.com/aimanmalib/nightshift",
   "links": [
    {
     "href": "https://aimanmalib.github.io/nightshift/docs/replay/",

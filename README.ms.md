@@ -8,7 +8,7 @@
 </p>
 
 <p align="center"><b>An on-call agent that fixes a small server at 3am using only actions it can undo, proves every fix, and rewinds when it can't.</b> · <i>Ejen on-call untuk pelayan kecil: hanya tindakan yang boleh diundur, setiap pembaikan dibuktikan.</i><br>
-<a href="https://youtu.be/EpsXha3ymTM"><b>&#9654;&#xFE0E; video demo, 164 s</b></a> · <a href="#mula-pantas">mula pantas</a> · <a href="https://aimanmalib.github.io/nightshift/docs/replay/">larian terakam, tanpa pasang</a> · <a href="docs/deck.pdf">slaid (PDF, 7 halaman)</a> · <a href="docs/RESULTS.md">keputusan</a> · <a href="SAFETY.md">keselamatan</a> · <a href="AGENT.md">ejen</a> · <a href="README.md">English</a><br>
+<a href="https://youtu.be/EpsXha3ymTM"><b>&#9654;&#xFE0E; video demo, 165 s</b></a> · <a href="#mula-pantas">mula pantas</a> · <a href="https://aimanmalib.github.io/nightshift/docs/replay/">larian terakam, tanpa pasang</a> · <a href="docs/deck.pdf">slaid (PDF, 7 halaman)</a> · <a href="docs/RESULTS.md">keputusan</a> · <a href="SAFETY.md">keselamatan</a> · <a href="AGENT.md">ejen</a> · <a href="README.md">English</a><br>
 Dibina di Malaysia oleh <a href="https://aimanmalib.com">Aiman Malib</a> · <a href="https://sasateguh.com">Sasa Teguh</a></p>
 
 <p align="center"><img src="docs/screens/live-desktop-ms.png" width="760" alt="Papan Night Shift dalam Bahasa Melayu"></p>
