@@ -75,6 +75,9 @@ the actuator is halted, running operations are cancelled, and only `./nightshift
 the agent work again. `./nightshift doctor` checks Docker, ports and keys and prints fixes. `./nightshift down`
 removes everything this project created.
 
+**No Docker at hand?** Open the [recorded runs](https://aimanmalib.github.io/nightshift/docs/replay/): real traces from
+this repository drawn in your browser, with each hash chain recomputed as you watch.
+
 **No API key?** Everything still runs, with a fixed playbook in place of the model (the dashboard says so). Start
 with `./nightshift chaos crash`: the playbook rolls the web service back to the last healthy config and the check
 passes. Then run `./nightshift chaos cpu-cron`: the playbook restarts the wrong service, the check fails, the action
