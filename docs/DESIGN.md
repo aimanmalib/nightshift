@@ -48,5 +48,5 @@ Both are self-hosted in `web/fonts/` (SIL Open Font License). Sizes: 12 small, 1
 
 - At 320 px the SVG world scales down and its small labels get hard to read; the same numbers are in the alert list
   and the status bar.
-- Morning report, Traps and Eval pages are empty states until those features land; Replay opens a recorded
-  timeline by incident id.
+- The Traps and Eval pages say where their results live (Markdown files in the repo) instead of drawing tables;
+  Replay opens a recorded timeline by incident id.
