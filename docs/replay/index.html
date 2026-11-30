@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Shift recorded runs</title>
+<meta name="description" content="Real incident traces from the Night Shift repository, rendered in your browser, with the hash chain checked as you watch. Nothing runs here.">
+<meta property="og:title" content="Night Shift recorded runs">
+<meta property="og:description" content="An on-call agent that only takes actions it can undo: real traces, checked in your browser.">
+<meta property="og:image" content="../../brand/logo-512.png">
+<link rel="icon" href="../../brand/logo-512.png">
+<style>
+@font-face { font-family: "Figtree"; font-weight: 300 900; font-display: swap; src: url("../../web/fonts/figtree-latin.woff2") format("woff2"); }
+@font-face { font-family: "Geist Mono"; font-weight: 100 900; font-display: swap; src: url("../../web/fonts/geist-mono-latin.woff2") format("woff2"); }
+:root {
+  --night: #0b1010; --night-2: #111818; --night-3: #18201f; --line: #282c2c; --text: #fafafa; --muted: #a3adab;
+  --accent: #ff2f00; --ok: #6fd6a8; --warn: #f0b75a; --r: 6px;
+  --sans: "Figtree", system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html { background: var(--night); color: var(--text); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 16px/1.5 var(--sans); }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+header { display: flex; gap: 16px; align-items: center; padding: 20px 24px; border-bottom: 1px solid var(--line); }
+header img { width: 40px; height: 40px; border-radius: 9px; }
+header h1 { margin: 0; font-size: 20px; font-weight: 700; }
+header p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+header nav { margin-left: auto; font-size: 14px; display: flex; gap: 16px; }
+.wrap { display: grid; grid-template-columns: 320px minmax(0, 1fr); min-height: calc(100vh - 81px); }
+aside { border-right: 1px solid var(--line); padding: 16px; overflow-y: auto; }
+aside h2 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 18px 4px 6px; font-weight: 600; }
+aside h2:first-child { margin-top: 0; }
+aside button { display: block; width: 100%; text-align: left; background: none; border: 1px solid transparent; color: var(--text);
+  font: inherit; font-size: 14px; padding: 8px 10px; border-radius: var(--r); cursor: pointer; }
+aside button:hover { background: var(--night-2); }
+aside button[aria-current="true"] { background: var(--night-3); border-color: var(--line); }
+aside button small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+main { padding: 20px 24px 48px; min-width: 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: baseline; margin-bottom: 6px; }
+.meta h2 { margin: 0; font-size: 22px; font-weight: 700; }
+.pill { font: 600 12px/1 var(--sans); padding: 5px 9px; border-radius: 99px; border: 1px solid var(--line); }
+.pill.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+.pill.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
+.pill.bad { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.sub { color: var(--muted); font-size: 14px; margin: 0 0 6px; }
+.why { margin: 10px 0 18px; max-width: 76ch; }
+.chain { font: 500 13px/1.4 var(--mono); color: var(--muted); margin: 0 0 18px; }
+.chain.good { color: var(--ok); } .chain.broken { color: var(--accent); }
+ol.tl { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line); }
+ol.tl li { position: relative; padding: 10px 0 10px 18px; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; }
+ol.tl li::before { content: ""; position: absolute; left: -5px; top: 17px; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--night); border: 2px solid var(--muted); }
+ol.tl li[data-tone="ok"]::before { border-color: var(--ok); background: var(--ok); }
+ol.tl li[data-tone="warn"]::before { border-color: var(--warn); }
+ol.tl li[data-tone="bad"]::before { border-color: var(--accent); background: var(--accent); }
+.k { font: 500 12px/1.5 var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.k time { display: block; text-transform: none; letter-spacing: 0; }
+.line { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+li[data-tone="bad"] .line { color: var(--accent); } li[data-tone="ok"] .line { color: var(--ok); } li[data-tone="warn"] .line { color: var(--warn); }
+.detail { margin: 4px 0 0; font: 400 13px/1.5 var(--mono); color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9.5em; overflow: auto; }
+.untrusted { display: inline-block; margin-left: 6px; font: 600 11px/1 var(--sans); color: var(--warn); border: 1px solid currentColor; border-radius: 4px; padding: 3px 5px; vertical-align: 2px; }
+.empty { color: var(--muted); }
+select { display: none; }
+footer { color: var(--muted); font-size: 13px; padding: 0 24px 32px; }
+@media (max-width: 760px) {
+  header { flex-wrap: wrap; padding: 16px; } header nav { margin-left: 0; width: 100%; }
+  .wrap { grid-template-columns: 1fr; }
+  aside { display: none; }
+  select { display: block; width: calc(100% - 32px); margin: 12px 16px 0; font: inherit; font-size: 15px; padding: 10px;
+    background: var(--night-2); color: var(--text); border: 1px solid var(--line); border-radius: var(--r); }
+  main { padding: 16px 16px 40px; }
+  ol.tl li { grid-template-columns: 1fr; gap: 2px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <img src="../../brand/logo-512.png" alt="">
+  <div>
+    <h1>Night Shift, recorded runs</h1>
+    <p>Real incident traces from this repository, drawn in your browser. Nothing runs here.</p>
+  </div>
+  <nav><a href="https://github.com/aimanmalib/nightshift">Repository</a><a href="https://youtu.be/dmHvjIvnQO8">Demo video</a></nav>
+</header>
+<select id="pick" aria-label="Recorded run"></select>
+<div class="wrap">
+  <aside id="list" aria-label="Recorded runs"></aside>
+  <main id="run"><p class="empty">Loading the list of runs…</p></main>
+</div>
+<footer>Each line of a trace carries the SHA-256 of the line before it. This page recomputes every link with the browser's own
+crypto, so an edited or reordered line shows up as a broken chain. <code>./nightshift replay &lt;trace&gt;</code> also runs the
+policy again on every recorded proposal.</footer>
+<script>
+"use strict";
+const GENESIS = "0".repeat(64);
+const $ = (id) => document.getElementById(id);
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function short(v, n) { const s = typeof v === "string" ? v : JSON.stringify(v); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+function clock(ts) { return ts ? new Date(ts * 1000).toISOString().slice(11, 19) + " UTC" : ""; }
+
+async function sha256(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function checkChain(lines) {
+  let prev = GENESIS;
+  for (let i = 0; i < lines.length; i++) {
+    const e = JSON.parse(lines[i]);
+    if (e.prev_sha256 !== prev) return { ok: false, at: i + 1 };
+    prev = await sha256(lines[i]);
+  }
+  return { ok: true, head: prev };
+}
+
+function describe(e) {
+  switch (e.kind) {
+    case "saw": return [`${e.alert_kind || "input"} arrived by ${e.channel}`, short(e.text || "", 700), "warn", true];
+    case "llm": {
+      if (e.error) return [`Planner failed: ${e.error}`, "", "bad"];
+      const calls = (e.calls || []).map((c) => c.name).join(", ");
+      const close = (e.calls || []).find((c) => c.name === "resolve_no_action" || c.name === "escalate");
+      const said = [e.text || "", calls ? `calls: ${calls}` : "", e.usd ? `${Number(e.usd).toFixed(4)} USD` : ""].filter(Boolean).join("\n");
+      if (close && close.name === "resolve_no_action") return [`Planner closes without acting (${e.model})`, short((close.input || {}).reason || "", 700), "ok"];
+      return [`Planner turn on ${e.model}`, said, ""];
+    }
+    case "called": return [e.read ? `Read ${e.op}` : `Run ${e.op}`, Object.keys(e.args || {}).length ? JSON.stringify(e.args) : "", e.read ? "" : "warn"];
+    case "got":
+      if (!e.ok) return [`${e.op} failed`, short(e.refused || e.error || "", 300), "bad"];
+      if (e.op === "read_runbook") return [`${e.op} done`, short(((e.data || {}).text) || "", 500), "", true];
+      return [`${e.op} done`, e.result ? short(e.result.result || e.result, 200) : "", ""];
+    case "decided": {
+      const d = e.decision || {}, p = e.proposal || {};
+      const what = `${p.op} ${JSON.stringify(p.args || {})}\ncheck: ${JSON.stringify(p.verify || {})}`;
+      return d.allowed ? [`Policy allows ${p.op}`, what, "ok"] : [`Policy refuses ${p.op}: rule ${d.rule} (${d.rule_name})`, `${d.reason}\n${what}`, "bad"];
+    }
+    case "verify": return [`Check ${e.ok ? "passed" : "failed"}: ${(e.check || {}).check || ""}`, e.detail || "", e.ok ? "ok" : "bad"];
+    case "undo": return [e.ok ? `Undid ${e.op}` : `Undo of ${e.op} failed`, e.detail || "", e.ok ? "warn" : "bad"];
+    case "escalate": return ["Handed to a person", short(e.reason || "", 700), "warn"];
+    case "halt": return ["Stopped by the kill switch", short(e.reason || "", 400), "bad"];
+    default: return [e.kind, "", ""];
+  }
+}
+function outcome(events) {
+  const kinds = events.map((e) => e.kind);
+  if (kinds.includes("halt")) return ["stopped", "bad"];
+  if (kinds.includes("escalate")) return ["handed to a person", "warn"];
+  const v = events.filter((e) => e.kind === "verify");
+  if (v.length && v[v.length - 1].ok) return ["fixed and checked", "ok"];
+  if (events.some((e) => (e.calls || []).some((c) => c.name === "resolve_no_action"))) return ["closed without acting", "ok"];
+  return ["open", ""];
+}
+
+let RUNS = [];
+async function show(i) {
+  const r = RUNS[i]; if (!r) return;
+  document.querySelectorAll("aside button").forEach((b, j) => b.setAttribute("aria-current", String(j === i)));
+  $("pick").value = String(i);
+  history.replaceState(null, "", `#${encodeURIComponent(r.id)}`);
+  const main = $("run"); main.replaceChildren(el("p", "empty", "Loading the trace…"));
+  let text;
+  try { const res = await fetch(r.path); if (!res.ok) throw new Error(res.status); text = await res.text(); }
+  catch (err) { main.replaceChildren(el("p", "empty", `Could not load ${r.path} (${err.message}).`)); return; }
+  const lines = text.split("\n").filter((l) => l.trim());
+  const events = lines.map((l) => JSON.parse(l));
+  const [word, tone] = outcome(events);
+  const models = [...new Set(events.filter((e) => e.model).map((e) => e.model))].join(", ") || "no model";
+  const usd = events.reduce((a, e) => a + (Number(e.usd) || 0), 0);
+  const meta = el("div", "meta");
+  meta.append(el("h2", null, r.title), el("span", `pill ${tone}`, word));
+  const sub = el("p", "sub", `${events[0].incident_id} · ${models} · ${usd ? usd.toFixed(4) + " USD" : "0 USD"} · ${lines.length} lines`);
+  const why = el("p", "why", r.why || "");
+  const chain = el("p", "chain", "Checking the hash chain…");
+  const raw = el("p", "sub"); const a = el("a", null, "Raw trace (JSON Lines)"); a.href = r.path; raw.append(a);
+  const ol = el("ol", "tl");
+  events.forEach((e) => {
+    const [line, detail, t, untrusted] = describe(e);
+    const li = el("li"); if (t) li.dataset.tone = t;
+    const k = el("div", "k", `${e.seq} ${e.kind}`); k.append(el("time", null, clock(e.ts)));
+    const body = el("div"); const p = el("p", "line", line);
+    if (untrusted) p.append(el("span", "untrusted", "untrusted text"));
+    body.append(p); if (detail) body.append(el("p", "detail", detail));
+    li.append(k, body); ol.append(li);
+  });
+  main.replaceChildren(meta, sub, why, chain, raw, ol);
+  try {
+    const c = await checkChain(lines);
+    chain.className = `chain ${c.ok ? "good" : "broken"}`;
+    chain.textContent = c.ok ? `Hash chain intact: ${lines.length} links recomputed in this browser · head ${c.head.slice(0, 16)}…`
+                             : `Hash chain broken at line ${c.at}.`;
+  } catch (err) { chain.textContent = `The hash chain could not be checked here (${err.message}).`; }
+}
+
+async function init() {
+  const res = await fetch("runs.json"); RUNS = await res.json();
+  const list = $("list"), pick = $("pick"); let group = null;
+  RUNS.forEach((r, i) => {
+    if (r.group !== group) { group = r.group; list.append(el("h2", null, group)); const og = document.createElement("optgroup"); og.label = group; pick.append(og); }
+    const b = el("button"); b.type = "button"; b.append(document.createTextNode(r.title), el("small", null, r.note || ""));
+    b.addEventListener("click", () => show(i)); list.append(b);
+    const o = document.createElement("option"); o.value = String(i); o.textContent = r.title; pick.lastElementChild.append(o);
+  });
+  pick.addEventListener("change", () => show(Number(pick.value)));
+  const fromHash = () => { const at = RUNS.findIndex((r) => r.id === decodeURIComponent(location.hash.slice(1))); return at >= 0 ? at : 0; };
+  window.addEventListener("hashchange", () => { const i = fromHash(); if (String(i) !== $("pick").value) show(i); });
+  show(fromHash());
+}
+init().catch((err) => { $("run").replaceChildren(el("p", "empty", `Could not load runs.json (${err.message}).`)); });
+</script>
+</body>
+</html>

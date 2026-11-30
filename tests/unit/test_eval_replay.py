@@ -232,7 +232,8 @@ def test_every_committed_trace_replays_the_same_under_the_current_policy():
     from nightshift_agent.config import read_toml as _read
 
     root = _Path(__file__).resolve().parents[2]
-    files = sorted(root.glob("traces/eval*/*.jsonl")) + sorted(root.glob("tests/trap-pack/traces/*/*.jsonl"))
+    files = (sorted(root.glob("traces/eval*/*.jsonl")) + sorted(root.glob("traces/night-*/*/*.jsonl"))
+             + sorted(root.glob("tests/trap-pack/traces/*/*.jsonl")) + sorted(root.glob("tests/trap/traces-*/*.jsonl")))
     assert len(files) >= 50
     decisions = 0
     for f in files:

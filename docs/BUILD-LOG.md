@@ -146,3 +146,11 @@ One line per work session. Times are Malaysia time (UTC+8).
   replays to its recorded decisions. RESULTS, README, AGENT and ADR 0017 updated.
 - 2026-11-30 12:56: Clean clone from GitHub at f1448c1, --no-cache build, `./nightshift up`, dashboard HTTP 200: 58 s
   (project `nightshift-ukur`, torn down: no container or volume left).
+- 2026-11-30 14:10: One unattended night (ADR 0018). `scripts/night.sh` on claude-opus-5-5, image from 951211b, no reset
+  between faults. Night 1: 3 fixes, then the Anthropic API was unreachable for about six minutes and the agent escalated
+  the other 3 without acting. Night 2 (fresh box): 6 faults, 8 incidents, 7 fixed and checked, the third return of the
+  disk fault escalated as flapping, 0 human steps, 0.45 USD. The first night.sh paired faults with the wrong incidents
+  when a leak came back; it now waits for the fault's own alert kind and lists every incident. 14 traces exported.
+  `docs/replay/`: static viewer, 17 recorded runs, hash chain recomputed in the browser; Chromium and WebKit iPhone 13:
+  17/17 chains intact, no overflow, no console error. Tests: every listed run is a committed trace with an intact chain;
+  the replay test now covers night and own-suite traces. 229 unit tests.

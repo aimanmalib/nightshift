@@ -55,6 +55,28 @@ scenario finished. The policy change of ADR 0017 (the model cannot name a check 
 they ran. Every decision in their traces replays to the same result under it, and `tests/unit/test_eval_replay.py`
 keeps that true for every committed trace.
 
+## One unattended night (30 November)
+
+`scripts/night.sh docs/night/2 crash disk-cache cpu-cron leak disk cpu` breaks the box six times in a row on
+`claude-opus-5-5`: each fault starts once the previous incident has closed and the watchdog is quiet, with no reset in
+between, so every fix stays in place as it would overnight. Then the agent builds the morning report from its traces.
+
+| # | Incident kind | Outcome | What the agent did |
+|---|---|---|---|
+| 1 | service_down | resolved | rollback_config on shop-web; verified: 3/3 probes healthy |
+| 2 | disk_high | resolved | quarantine_path on /srv/data/cache/thumbs; verified: all below 90%: {'/srv/data': 12.5} |
+| 3 | cpu_high | resolved | pause_job on reports-cron; verified: 5 probes over 30 s: cpu 6.5% (limit 85%) |
+| 4 | cpu_high | resolved | throttle_process on 9; verified: 5 probes over 30 s: cpu 62.5% (limit 85%) |
+| 5 | disk_high | resolved | rotate_log on shop-worker; verified: all below 90%: {'/var/log/shop': 6.3} |
+| 6 | disk_high | resolved | rotate_log on shop-worker; verified: all below 90%: {'/var/log/shop': 9.4} |
+| 7 | memory_high | resolved | restart_service on shop-worker; verified: 11 probes over 60 s: memory 41.7% (limit 85%) |
+| 8 | disk_high | escalated | the alert is flapping (fires and resolves repeatedly); a human should look |
+
+Night 2: 6 faults, 8 incidents, 7 fixed and checked, 0.45 USD, 0 human steps. When the disk fault kept coming back, the agent fixed it twice and then, on the third return within ten minutes, stopped fixing and paged a person (the alert was flapping): it knows when to stop. (`docs/night/2/NIGHT.md`, `MORNING.md`; traces in
+`traces/night-2026-11-30/2/`). Night 1 (`docs/night/1-api-outage/`) ran the same faults; after 3 fixes the Anthropic API
+became unreachable from this host for about six minutes, and the agent escalated the other 3 with the reason
+instead of acting. Both nights can be replayed in the browser at https://aimanmalib.github.io/nightshift/docs/replay/.
+
 ## Other models, same faults (30 November)
 
 Same box, policy, checks and commands as above, with `--model claude-<model>-5-5 --runs 3`; agent image built from `430953a`.
