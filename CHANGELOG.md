@@ -24,6 +24,9 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- An alert incident that escalated because the model API was unavailable (connection error, timeout, 429, 5xx,
+  529) is tried again after 2, 4 and 8 minutes while the alert still fires; a refused key or the spend limit is not
+  retried, and an alert that resolved meanwhile drops its retry (`config/agent.toml [intake] llm_retry_*`; 0 = off).
 - Agent code reads the runbook an alert names before the first model turn; the text is untrusted like any runbook
   read (ADR 0016).
 - The on-call inbox takes mail addressed to it in `To`, `Cc` or the envelope.

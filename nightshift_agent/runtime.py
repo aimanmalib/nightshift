@@ -79,6 +79,7 @@ class Runtime:
             if self.kill.stopped():          # intake keeps queueing; nothing is acted on until resumed (PRD 4.8)
                 self.stopping.wait(1.0)
                 continue
+            self.intake.due_retries()
             job = self.intake.next_job(1.0)
             if job is None:
                 continue
@@ -89,6 +90,10 @@ class Runtime:
                 log.exception("incident %s crashed", job.incident_id)
                 res = Result(job.incident_id, job.kind, "escalated", "the agent crashed while handling this incident")
             self.current = ""
+            later = self.intake.retry_after(job, res.status, res.llm_error)
+            if later:
+                res.reason += (f"; trying again in {later[0]:.0f} s while the alert still fires"
+                               f" (attempt {later[1]} of {self.intake.cfg['llm_retry_max']})")
             self.results.append(res)
             url = f"http://127.0.0.1:{os.environ.get('NIGHTSHIFT_PORT', '8080')}/"
             sent = mail.send(self.cfg["mail"], self.cfg["mail"]["operator"], report.subject(res),

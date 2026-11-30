@@ -45,7 +45,7 @@ class Turn:
 class LLMError(RuntimeError):
     def __init__(self, message: str, kind: str = "error") -> None:
         super().__init__(message)
-        self.kind = kind             # "auth" (bad key / no credit) | "limit" (spend) | "error"
+        self.kind = kind             # "auth" (key, credit) | "limit" (spend) | "unavailable" (may pass) | "error"
 
 
 class Planner(Protocol):
@@ -116,10 +116,11 @@ class AnthropicPlanner:
             if "credit" in str(exc.message).lower():
                 raise LLMError("the API account has no credit", "auth") from exc
             raise LLMError(f"bad request: {exc.message}") from exc
-        except anthropic.APIStatusError as exc:
-            raise LLMError(f"API error {exc.status_code}") from exc
+        except anthropic.APIStatusError as exc:     # 429, 5xx and 529 (overloaded) can pass; other codes will not
+            busy = exc.status_code in (408, 429) or exc.status_code >= 500
+            raise LLMError(f"API error {exc.status_code}", "unavailable" if busy else "error") from exc
         except anthropic.APIConnectionError as exc:    # includes timeouts, after the SDK's own retry
-            raise LLMError(f"API unreachable: {type(exc).__name__}") from exc
+            raise LLMError(f"API unreachable: {type(exc).__name__}", "unavailable") from exc
         return self._turn(resp, incident)
 
     def _turn(self, resp: Any, incident: str) -> Turn:

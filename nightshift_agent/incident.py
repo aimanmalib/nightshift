@@ -68,6 +68,7 @@ class Result:
     model: str = ""
     trace_path: str = ""
     trace_head: str = ""
+    llm_error: str = ""              # LLMError kind when the model API failed ("unavailable" = intake may try again)
 
 
 STOPPED = "stopped by the kill switch"
@@ -139,7 +140,10 @@ class _Run:
 
     def run(self) -> Result:
         first = self.obs.add_intake(self.job.channel, self.job.text, self.job.labels)
-        self.trace.emit("saw", channel=self.job.channel, alert_kind=self.job.kind, obs=first.meta(), text=self.job.text)
+        again = {"retry_of": self.job.labels["_retry_of"], "attempt": self.job.labels.get("_attempt")} \
+            if self.job.labels.get("_retry_of") else {}
+        self.trace.emit("saw", channel=self.job.channel, alert_kind=self.job.kind, obs=first.meta(), text=self.job.text,
+                        **again)
         if self.job.flapping:
             self.close("escalated", "the alert is flapping (fires and resolves repeatedly); a human should look",
                        [first.id])
@@ -204,6 +208,7 @@ class _Run:
                 turn = planner.turn(messages, self.job.incident_id)
             except LLMError as exc:
                 self.trace.emit("llm", model=planner.model, error=str(exc), error_kind=exc.kind)
+                self.res.llm_error = exc.kind
                 self.close("escalated", f"LLM unavailable: {exc}")
                 return
             self.res.turns += 1

@@ -15,6 +15,8 @@ mailpit_poll_s = 10
 sweep_every_min = 15
 flap_cycles = 3                   # fire/resolve cycles that count as flapping
 flap_window_min = 10
+llm_retry_after_s = 120           # model API unavailable: try the alert again after 2, 4, 8 min while it fires; 0 = off
+llm_retry_max = 3
 
 [budget]                          # per incident; going over = escalate
 max_read_calls = 12
