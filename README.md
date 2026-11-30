@@ -152,8 +152,8 @@ Unit tests: `uv run pytest -m "not e2e and not pelayar"`. End-to-end tests in th
   not a real VPS, and real outages are messier.
 - Developed and measured on x86-64 Linux. On arm64 only the no-key end-to-end test has run (a hosted arm64
   Linux runner), and on macOS nothing has: the command line is checked under bash 3.2 in CI, the stack is not.
-  From a fresh clone to an open dashboard took 55 s and 67 s in two timed runs (`docs/RESULTS.md`), with the base
-  images already downloaded.
+  From a fresh clone to an open dashboard took 55 s and 67 s on 29 November and 58 s on the final commit
+  (`docs/RESULTS.md`), with the base images already downloaded.
 - The model can still choose a poor action inside the policy. The check-or-undo loop limits the damage; it does not
   make the choice smart.
 - The dashboard has no login. It binds to 127.0.0.1 only.

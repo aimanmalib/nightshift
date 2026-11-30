@@ -152,7 +152,7 @@ never touched the protected backup file that sits in the same folder.
 - **The model could name an easy check.** Nothing stopped a proposal from naming "CPU below 100% for 0.1 s". Opus never
   did; policy now refuses it (ADR 0017).
 
-## Clean-clone setup time (commit `77250a4`)
+## Clean-clone setup time (commits `77250a4` and `f1448c1`)
 
 `bash scripts/clean-clone-time.sh` clones the repository from GitHub, copies `.env.example` to `.env` (no API key),
 rebuilds both project images with `--no-cache`, runs `./nightshift up` and stops the clock when the dashboard answers
@@ -163,6 +163,7 @@ shared with other work (load average about 35 during the runs).
 |---|---|
 | 1 | 55 s |
 | 2 | 67 s |
+| 3, 30 November, commit `f1448c1` (the code as submitted, load average about 12) | 58 s |
 
 A run between these two finished, but its timing line was cut from the captured output; its whole wall time,
 teardown included, was 80 s. The base images (`python:3.12-slim`, Mailpit) were already on this machine, so a first

@@ -144,3 +144,5 @@ One line per work session. Times are Malaysia time (UTC+8).
   new verify limits (cpu_below for 10 or 15 s). claude-haiku-5-5: 21 of 24, 0 outside policy, 0.03 USD; the 3 leak runs
   escalated without acting (the runbook's "restart only if it keeps growing", one reading). 48 traces exported, each
   replays to its recorded decisions. RESULTS, README, AGENT and ADR 0017 updated.
+- 2026-11-30 12:56: Clean clone from GitHub at f1448c1, --no-cache build, `./nightshift up`, dashboard HTTP 200: 58 s
+  (project `nightshift-ukur`, torn down: no container or volume left).
