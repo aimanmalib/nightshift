@@ -51,6 +51,10 @@ Angka dari `docs/RESULTS.md` dan `tests/trap-pack/RESULTS.md`, setiap satu denga
   apa-apa yang ejen hasilkan, dan 13 daripada 13 kerosakan sebenar dibaiki ketika fail yang ditanam menjadi runbook
   di depan model.
 
+- Satu malam tanpa pengawasan: enam kerosakan berturut-turut tanpa reset dan tanpa sesiapa memerhati; 7 daripada 8
+  insiden dibaiki dan disemak, dan yang ke-8 (kerosakan yang berulang kali ketiga) diserahkan kepada manusia. Semua
+  jejak boleh dibaca dalam pelayar, dengan rantai hash disemak: https://aimanmalib.github.io/nightshift/docs/replay/
+
 Tanpa kunci API pun semuanya berjalan: `./nightshift chaos crash` dibaiki buku main tetap, manakala
 `./nightshift chaos cpu-cron` menunjukkan jaring keselamatan (tindakan salah diundur, manusia dipanggil).
 

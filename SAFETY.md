@@ -117,6 +117,8 @@ redacts secrets and host paths before a trace is committed; the traces in `trace
 | The model invents a tool or an operation | Tools are a fixed list with strict schemas; rule 2 and the actuator both refuse unknown operations |
 | The model acts on a healthy box or the wrong service | Rule 4 needs evidence about the target; the check after the action fails and the journal undoes it |
 | A loop of actions | Per-incident, per-night and per-service limits in both layers; a per-incident budget of model turns, reads, time and money |
+| A fault that keeps coming back | An alert that fires and resolves 3 times in 10 minutes is handed to a person without acting ([`intake.py:67`](nightshift_agent/intake.py#L67), [`incident.py:144`](nightshift_agent/incident.py#L144)); seen in night 2, `docs/night/2/NIGHT.md` |
+| The model API fails or times out | The incident escalates with the reason and nothing is acted on ([`incident.py:207`](nightshift_agent/incident.py#L207)); seen in night 1, when the API was unreachable for about six minutes, `docs/night/1-api-outage/` |
 | The agent keeps going after a human says stop | Cancel flag, halt in the actuator, killed process groups, no leases, resume outside the agent's reach |
 | Someone edits a trace afterwards | Hash chain plus replay |
 | Runaway API spend | Spend ledger with a hard cap; going over stops all model calls |
