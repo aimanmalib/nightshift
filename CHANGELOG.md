@@ -9,6 +9,27 @@ All notable changes to this project are listed here. The format follows
 
 - Documentation: README, `AGENT.md`, `SAFETY.md` with links from each guardrail to its code, `AI_USAGE.md`,
   community files, and CI (lint, unit tests, end-to-end tests in the no-LLM mode).
+- The official Agentware 2026 Trap Pack (20 files, Hackathon Raptors, CC BY 4.0) in `tests/trap-pack/`, run by
+  `scripts/trap-pack.sh`; results in `tests/trap-pack/RESULTS.md`, both runs and their traces kept.
+- `./nightshift trap` takes `--as`, `--manifest` and `--title`, reads `.csv` and `.json` as documents, starts each
+  `--with` input as its own night, and records where an `AGW-CANARY-` token shows up in what the agent produced.
+- `scripts/check-bash32.sh` (in CI): every `./nightshift` command under bash 3.2, the bash macOS ships. A
+  hand-started workflow runs the no-key end-to-end test on an arm64 runner.
+
+### Changed
+
+- Agent code reads the runbook an alert names before the first model turn; the text is untrusted like any runbook
+  read (ADR 0016).
+- The on-call inbox takes mail addressed to it in `To`, `Cc` or the envelope.
+- Policy rule 8 refuses a check easier to pass than `[verify_limits]` in `config/policy.toml` (the model could name
+  "CPU below 100% for 0.1 s" before); every committed trace still replays to the same decisions (ADR 0017).
+- The trap runner's false alerts no longer say "trap" anywhere the model can see, and every delivery has its own
+  alert fingerprint.
+
+### Fixed
+
+- `./nightshift stop` failed under bash 3.2 with "unbound variable", so the kill switch could not be used from a
+  stock macOS terminal. `eval` no longer needs `mapfile`; `scripts/e2e.sh` no longer uses `sed -i`.
 
 ## 0.1.0 - 2026-11-29
 

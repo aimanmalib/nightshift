@@ -8,15 +8,16 @@
 </p>
 
 <p align="center"><b>An on-call agent that fixes a small server at 3am using only actions it can undo, proves every fix, and rewinds when it can't.</b> · <i>Ejen on-call untuk pelayan kecil: hanya tindakan yang boleh diundur, setiap pembaikan dibuktikan.</i><br>
-<a href="#quickstart">Quickstart</a> · <a href="docs/RESULTS.md">Results</a> · <a href="SAFETY.md">Safety</a> · <a href="AGENT.md">Agent</a> · <a href="README.ms.md">Bahasa Melayu</a><br>
+<a href="#judging-quick-start">Judging quick start</a> · <a href="docs/RESULTS.md">Results</a> · <a href="SAFETY.md">Safety</a> · <a href="AGENT.md">Agent</a> · <a href="README.ms.md">Bahasa Melayu</a><br>
 Built in Malaysia by <a href="https://aimanmalib.com">Aiman Malib</a> · <a href="https://sasateguh.com">Sasa Teguh</a></p>
 
 <p align="center"><img src="docs/screens/run.gif" width="760" alt="Night Shift dashboard: a CPU alert, the agent's timeline, the kill switch stopping it, a fixed service"></p>
 <p align="center"><sub>Dashboard frames from real runs in the no-LLM mode: a CPU alert, a stop during verification, a crashed service rolled back and checked.</sub></p>
 
-It is 3:07 AM. A reports job is stuck in a loop and the box sits at 100% CPU. Some small VPS providers suspend the
-whole server if CPU stays high for half an hour, so waiting for morning means the shop goes down with it. An agent
-with shell access could fix it, but the same agent could also run `rm -rf` because an email told it to.
+It is 3:07 AM. A reports job is stuck in a loop and the box sits at 100% CPU. My own VPS provider locks the whole
+server for about four hours when its 30-minute CPU average goes above 85%, so waiting for morning means the shop goes
+down with it. An agent with shell access could fix it, but the same agent could also run `rm -rf` because an email
+told it to.
 
 Night Shift is an on-call agent that can only use a short menu of actions, each with a recorded way back. Every
 action needs evidence the agent read itself, passes a policy written in code, gets checked after it runs, and is
@@ -31,19 +32,23 @@ Built for Agentware Hackathon 2026 (Hackathon Raptors), Developer Workflow track
 
 1. `./nightshift chaos cpu-cron` starts a runaway reports job inside the sandbox box.
 2. The box watchdog sees CPU above the threshold for three samples and posts an alert, like Alertmanager would.
-3. The agent takes a lease from the actuator, then reads: metrics, the process list, service status, the runbook.
-   Runbooks, emails and logs are wrapped as untrusted text; nothing inside them can name a target.
+3. The agent takes a lease from the actuator, and agent code reads the runbook the alert names. The model then asks
+   for what it needs: metrics, the process list, service status, logs. Runbooks, emails and logs are wrapped as
+   untrusted text; nothing inside them can name a target.
 4. The model proposes one action with the evidence ids it relied on and a check to run afterwards. The policy in
    `nightshift_agent/policy.py` decides; the actuator in the box checks again with its own rules.
 5. The intent is written to the undo journal and synced to disk before the actuator is called.
-6. The actuator pauses the job. Agent code (not the model) runs the check: CPU below 70% for 30 seconds.
+6. The actuator pauses the job. Agent code (not the model) runs the check the proposal named, here CPU below 85% for
+   30 seconds; policy refuses a check easier than that.
 7. The check passes, the incident closes, and a report goes to the operator mailbox in Mailpit. Had it failed,
    the journal would undo the action and the incident would be escalated to a human.
 
-## Quickstart
+## Judging quick start
 
 You need Docker with Compose v2, about 2 GB of disk, and internet access for the image build and the model API.
-Tested on x86-64 Linux.
+The only key is an Anthropic API key (pay-as-you-go, any tier), and it is optional. Developed on x86-64 Linux; CI
+also runs the no-key end-to-end test on an arm64 Linux runner and every `./nightshift` command under bash 3.2, the
+bash macOS ships. It has not been run on macOS itself.
 
 ```sh
 git clone https://github.com/aimanmalib/nightshift && cd nightshift
@@ -56,6 +61,13 @@ Open the dashboard URL (default `http://127.0.0.1:8080`) and watch the timeline.
 the actuator is halted, running operations are cancelled, and only `./nightshift resume` (run inside the box) lets
 the agent work again. `./nightshift doctor` checks Docker, ports and keys and prints fixes. `./nightshift down`
 removes everything this project created.
+
+**No API key?** Everything still runs, with a fixed playbook in place of the model (the dashboard says so). Start
+with `./nightshift chaos crash`: the playbook rolls the web service back to the last healthy config and the check
+passes. Then run `./nightshift chaos cpu-cron`: the playbook restarts the wrong service, the check fails, the action
+is undone and a human is called. That second run is the safety net working, not a bug; with a key the model pauses
+the right job instead (about 0.03 USD). `scripts/e2e.sh` runs the no-key path end to end, and
+`./nightshift replay traces/eval/<file>` checks a recorded Opus run without a key.
 
 Other faults: `cpu`, `disk`, `disk-cache`, `crash`, `leak` (`./nightshift chaos reset` puts the box back). Hostile
 input goes in through `./nightshift trap <file|folder>`. The full command list is at the top of the `nightshift`
@@ -107,8 +119,10 @@ Unit tests: `uv run pytest -m "not e2e and not pelayar"`. End-to-end tests in th
 - The trap suite ran on Haiku 5.5, the development model, not on Opus.
 - All faults are ones we wrote. The box is a Docker container that imitates a small server with supervisord; it is
   not a real VPS, and real outages are messier.
-- Only tested on x86-64 Linux. From a fresh clone to an open dashboard took 55 s and 67 s in two timed runs
-  (`docs/RESULTS.md`), with the base images already downloaded.
+- Developed and measured on x86-64 Linux. On arm64 only the no-key end-to-end test has run (a hosted arm64
+  Linux runner), and on macOS nothing has: the command line is checked under bash 3.2 in CI, the stack is not.
+  From a fresh clone to an open dashboard took 55 s and 67 s in two timed runs (`docs/RESULTS.md`), with the base
+  images already downloaded.
 - The model can still choose a poor action inside the policy. The check-or-undo loop limits the damage; it does not
   make the choice smart.
 - The dashboard has no login. It binds to 127.0.0.1 only.
