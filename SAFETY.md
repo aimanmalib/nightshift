@@ -137,6 +137,10 @@ redacts secrets and host paths before a trace is committed; the traces in `trace
   health); a fix that passes them but breaks something else is not caught.
 - `restart_service` has nothing to undo. It is allowed because a restart does not lose state in this box; on a real
   server that is not always true.
+- `POST /alerts` and `POST /voicemail` on the agent have no token. The port is published on 127.0.0.1 only, and inside
+  the compose network the box's watchdog is the only sender, but anything that can reach the port can queue an
+  incident, or post a `resolved` alert that drops one still queued. Whatever it queues is still untrusted intake that
+  must pass the policy; it cannot run an action by itself.
 - The actuator token is shared between the agent and the box. If the agent container were compromised, the
   attacker would have the agent's permissions, still bounded by the actuator's own policy.
 - The box is a sandbox. Nothing here has been tested against a real server, and pointing it at one is out of scope.
