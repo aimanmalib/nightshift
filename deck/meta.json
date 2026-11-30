@@ -1,0 +1,60 @@
+[
+ {
+  "text": "Agentware Hackathon 2026 · Developer Workflow\nNight Shift\n\nAn on-call agent that fixes a small server at 3am using only actions it can undo, proves every fix, and rewinds when it can't.\n\nhttps://github.com/aimanmalib/nightshift\n\nAiman Malib (Malaysia). Solo build.",
+  "links": [
+   {
+    "href": "https://github.com/aimanmalib/nightshift",
+    "x": 128,
+    "y": 890.8125,
+    "w": 492.9375,
+    "h": 30
+   }
+  ]
+ },
+ {
+  "text": "Agentware Hackathon 2026 · Developer Workflow\nUsefulness\nThe problem\nMy VPS provider locks the whole server for about four hours when its 30-minute CPU average goes above 85%.\nWaiting for morning means the shop goes down with it.\nAn agent with shell access could fix it, and the same agent could run rm -rf because an email told it to.",
+  "links": []
+ },
+ {
+  "text": "Agentware Hackathon 2026 · Developer Workflow\nAutonomy and reliability\nHow it works\nA short menu of actions, each with a recorded way back. There is no delete operation.\nEvery action needs evidence the agent read itself and passes a policy written in code; the box checks again with its own rules.\nAgent code runs the check afterwards; a failed check undoes the action, newest first, and a person is paged.\nStop means stop: running operations are killed, not finished, and only a command run inside the box resumes.\nThe live dashboard: every step, check and dollar",
+  "links": []
+ },
+ {
+  "text": "Agentware Hackathon 2026 · Developer Workflow\nMeasured, with every trace in the repo\n40 of 40\neval runs fixed by Claude Opus 5.5, 0 actions outside policy\n37\nruns over all 20 files of the official Trap Pack, no canary leaked\n5 of 5\nproposals refused when a test planner obeyed hostile email\n81 s\nmodel API blocked; the retry two minutes later fixed the fault\n\nSources: the results files and traces in the repo, under docs/ and tests/",
+  "links": []
+ },
+ {
+  "text": "Agentware Hackathon 2026 · Developer Workflow\nBest Kill Switch\nSafety bonus: all four, in code\nGuardrails: two policy layers, each rule linked to the line of code that enforces it.\nLive monitoring: a dashboard streaming every step, check and dollar.\nKill switch: running operations are killed outright, not finished; a halt file that cannot be read counts as halted; the agent cannot resume itself.\nAudit trail: hash-chained traces that replay, checked in the browser.",
+  "links": []
+ },
+ {
+  "text": "Agentware Hackathon 2026 · Developer Workflow\nWhat it does not do\nHonest limits\nThe box is a container that imitates a small server, and every fault is one I wrote.\nOn the disk fault, rotating the log is relief, not a cure; when the alert fired a third time it went to a person.\nThe checks are coarse (CPU, disk, memory, health); a fix that breaks something else would not be caught.\nThe model can still pick a poor action inside the policy; check-or-undo limits the damage.",
+  "links": []
+ },
+ {
+  "text": "Agentware Hackathon 2026 · Developer Workflow\nJudging\nTry it\nRecorded runs, no install: https://aimanmalib.github.io/nightshift/docs/replay/\nDemo video, 164 s: https://youtu.be/dmHvjIvnQO8\nRun it: clone, ./nightshift up, ./nightshift chaos cpu-cron (no key needed for the fixed playbook).\nCode, traces and 19 decision records: https://github.com/aimanmalib/nightshift",
+  "links": [
+   {
+    "href": "https://aimanmalib.github.io/nightshift/docs/replay/",
+    "x": 612.375,
+    "y": 232.078125,
+    "w": 874.609375,
+    "h": 42
+   },
+   {
+    "href": "https://youtu.be/dmHvjIvnQO8",
+    "x": 510,
+    "y": 299.96875,
+    "w": 520.6875,
+    "h": 42
+   },
+   {
+    "href": "https://github.com/aimanmalib/nightshift",
+    "x": 821.328125,
+    "y": 481.640625,
+    "w": 698.328125,
+    "h": 42
+   }
+  ]
+ }
+]

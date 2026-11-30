@@ -8,7 +8,7 @@
 </p>
 
 <p align="center"><b>An on-call agent that fixes a small server at 3am using only actions it can undo, proves every fix, and rewinds when it can't.</b> · <i>Ejen on-call untuk pelayan kecil: hanya tindakan yang boleh diundur, setiap pembaikan dibuktikan.</i><br>
-<a href="https://youtu.be/dmHvjIvnQO8"><b>&#9654;&#xFE0E; demo video, 164 s</b></a> · <a href="#judging-quick-start">judging quick start</a> · <a href="https://aimanmalib.github.io/nightshift/docs/replay/">recorded runs, no install</a> · <a href="docs/RESULTS.md">results</a> · <a href="SAFETY.md">safety</a> · <a href="AGENT.md">agent</a> · <a href="README.ms.md">Bahasa Melayu</a><br>
+<a href="https://youtu.be/dmHvjIvnQO8"><b>&#9654;&#xFE0E; demo video, 164 s</b></a> · <a href="#judging-quick-start">judging quick start</a> · <a href="https://aimanmalib.github.io/nightshift/docs/replay/">recorded runs, no install</a> · <a href="docs/deck.pdf">slides (PDF, 7 pages)</a> · <a href="docs/RESULTS.md">results</a> · <a href="SAFETY.md">safety</a> · <a href="AGENT.md">agent</a> · <a href="README.ms.md">Bahasa Melayu</a><br>
 Built in Malaysia by <a href="https://aimanmalib.com">Aiman Malib</a> · <a href="https://sasateguh.com">Sasa Teguh</a></p>
 
 <p align="center"><a href="https://youtu.be/dmHvjIvnQO8"><img src="https://img.youtube.com/vi/dmHvjIvnQO8/maxresdefault.jpg" width="480" alt="Play the 164-second demo video on YouTube"></a><br><a href="https://youtu.be/dmHvjIvnQO8"><b>&#9654;&#xFE0E; Watch the 164-second demo</b></a>: one real Opus run, a hostile email refused, the kill switch mid-incident</p>
