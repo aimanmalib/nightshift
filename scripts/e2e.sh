@@ -32,8 +32,11 @@ env_get() { sed -n "s/^$1=//p" "$NIGHTSHIFT_ENV_FILE" | tail -n 1; }
 rm -f "$NIGHTSHIFT_ENV_FILE"
 "$NS" init-env >/dev/null
 # no key, offline forced: nothing here can call an LLM or spend money
-sed -i -e '/^ANTHROPIC_API_KEY=/d' -e '/^OPENAI_API_KEY=/d' -e '/^NIGHTSHIFT_LLM=/d' "$NIGHTSHIFT_ENV_FILE"
-printf 'NIGHTSHIFT_LLM=offline\n' >> "$NIGHTSHIFT_ENV_FILE"
+# (no `sed -i`: GNU and BSD sed disagree on its argument)
+grep -v -e '^ANTHROPIC_API_KEY=' -e '^OPENAI_API_KEY=' -e '^NIGHTSHIFT_LLM=' "$NIGHTSHIFT_ENV_FILE" > "$NIGHTSHIFT_ENV_FILE.tmp" || true
+printf 'NIGHTSHIFT_LLM=offline\n' >> "$NIGHTSHIFT_ENV_FILE.tmp"
+chmod 600 "$NIGHTSHIFT_ENV_FILE.tmp"
+mv "$NIGHTSHIFT_ENV_FILE.tmp" "$NIGHTSHIFT_ENV_FILE"
 
 log "project $COMPOSE_PROJECT_NAME: building and starting"
 "$NS" up | sed 's/^/  /'

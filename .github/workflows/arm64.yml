@@ -1,0 +1,20 @@
+name: arm64
+
+# The no-LLM end-to-end run on an arm64 Linux runner (the architecture of Apple Silicon Docker hosts).
+# Started by hand: Actions > arm64 > Run workflow.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-no-llm-arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Architecture
+        run: uname -m && docker version --format '{{.Server.Arch}}'
+      - name: End-to-end in the no-LLM mode (cpu, crash, kill switch)
+        run: scripts/e2e.sh cpu crash stop

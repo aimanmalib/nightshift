@@ -122,14 +122,15 @@ cmd_world() { box_exec cat /run/watchdog/state.json; }
 agent_exec() { compose exec -T nightshift-agent "$@"; }
 
 cmd_stop() {
-  local undo=()
+  local undo=""   # a plain word, not an array: bash 3.2 (the bash macOS ships) fails on an empty array under set -u
   case "$*" in
     "") ;;
-    --undo) undo=(--undo) ;;
+    --undo) undo="--undo" ;;
     *) die "usage: ./nightshift stop [--undo]" ;;
   esac
   # The hands first: HALT in the box kills running operations and revokes leases even if the agent is stuck.
-  box_exec python -m actuator.cli stop "${undo[@]}" --by cli
+  # shellcheck disable=SC2086  # $undo is empty or the single word --undo
+  box_exec python -m actuator.cli stop $undo --by cli
   agent_exec python -m nightshift_agent.killswitch set || say "note: the agent did not answer; the box is halted anyway"
   say "Stopped. Nothing acts until ./nightshift resume"
 }
@@ -320,13 +321,13 @@ cmd_eval() {
   running || die "the sandbox is not running; start it with ./nightshift up"
   ledger="${NIGHTSHIFT_HOST_LEDGER:-$HOME/.local/share/nightshift/spend.jsonl}"
   mkdir -p "$(dirname "$ledger")"; touch "$ledger"
-  local all=() picked=()
-  mapfile -t all < <(agent_exec python -m nightshift_agent.evalrun scenarios)
-  for line in "${all[@]}"; do
-    name="${line%%$'\t'*}"
+  local picked=() known=""
+  while IFS= read -r line; do   # no mapfile: bash 3.2 does not have it
+    [[ -n "$line" ]] || continue
+    name="${line%%$'\t'*}"; known+="$name "
     if [[ ${#want[@]} -eq 0 ]] || printf '%s\n' "${want[@]}" | grep -qxF -- "$name"; then picked+=("$line"); fi
-  done
-  [[ ${#picked[@]} -ge 1 ]] || die "no scenario matches; known: $(printf '%s ' "${all[@]%%$'\t'*}")"
+  done < <(agent_exec python -m nightshift_agent.evalrun scenarios)
+  [[ ${#picked[@]} -ge 1 ]] || die "no scenario matches; known: $known"
   rc=0; plan="$(agent_exec python -m nightshift_agent.evalrun plan --runs "$runs" --model "$EVAL_MODEL" \
     --scenarios "${picked[@]%%$'\t'*}" < "$ledger")" || rc=$?
   say "cost plan: $plan" >&2
