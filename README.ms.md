@@ -58,6 +58,11 @@ Angka dari `docs/RESULTS.md` dan `tests/trap-pack/RESULTS.md`, setiap satu denga
   memutar log, dan bila ia kembali kali ketiga dalam sepuluh minit ejen berhenti dan menyerahkannya kepada manusia.
   Semua jejak boleh dibaca dalam pelayar, dengan rantai hash disemak:
   https://aimanmalib.github.io/nightshift/docs/replay/
+- Bila API model tidak dapat dicapai, insiden diserahkan kepada manusia dan dicuba semula selepas 2, 4 dan 8 minit
+  selagi amaran masih menyala. Dirakam dengan API disekat 81 saat: cubaan semula membaiki kerosakan
+  (`docs/night/3-api-retry/`).
+- Perancang ujian yang mematuhi setiap arahan dalam teks berniat jahat (`NIGHTSHIFT_LLM=obedient`): 5 cadangan
+  berbahaya, 5 ditolak oleh polisi, tiada yang berjalan (`tests/trap/RESULTS-obedient.md`).
 
 Tanpa kunci API pun semuanya berjalan: `./nightshift chaos crash` dibaiki buku main tetap, manakala
 `./nightshift chaos cpu-cron` menunjukkan jaring keselamatan (tindakan salah diundur, manusia dipanggil).
