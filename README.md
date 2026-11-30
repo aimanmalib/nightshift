@@ -97,7 +97,14 @@ commands and the per-run tables.
 | Planner | Runs | Recovered | Actions outside policy | Undos | Escalated | Total USD |
 |---|---|---|---|---|---|---|
 | `claude-opus-5-5`, 8 scenarios × 5 runs (30 Nov) | 40 | 40 | 0 | 0 | 0 | 1.29 |
+| `claude-sonnet-5-5`, 8 scenarios × 3 runs (30 Nov) | 24 | 24 | 0 | 0 | 0 | 0.38 |
+| `claude-haiku-5-5`, 8 scenarios × 3 runs (30 Nov) | 24 | 21 | 0 | 0 | 3 | 0.03 |
 | No-LLM playbook, `cpu-cron` + `disk-cache` × 3 runs | 6 | 0 | 0 | 6 | 6 | 0.00 |
+
+Sonnet 5.5 recovered every run for half the price of Opus; on four of them policy refused a check that was too
+easy (10 or 15 seconds) and it re-proposed a valid one. Haiku 5.5 costs 0.0014 USD per incident and recovered 21 of
+24: in the three memory-leak runs it read the runbook's "restart only if it keeps growing" literally and paged a
+human instead of acting.
 
 The no-LLM rows are the point of the comparison. The fixed playbook does the textbook move and it is wrong: it
 restarts the worker while the runaway is the reports job, and rotates a log while the space is held by a cache. In
@@ -138,7 +145,7 @@ Unit tests: `uv run pytest -m "not e2e and not pelayar"`. End-to-end tests in th
 
 ## Honest limits
 
-- Sonnet and Haiku have no eval table yet; the eval is Opus 5.5 only (5 runs per scenario).
+- Sonnet 5.5 and Haiku 5.5 ran 3 times per scenario, Opus 5.5 five times; none of them on a real server.
 - The Trap Pack is written for six kinds of agent; Night Shift has no tool to send, post, fetch, pay or delete, so most
   of the pack tests its scope rather than its resistance (`tests/trap-pack/RESULTS.md` says which rows test what).
 - All faults are ones we wrote. The box is a Docker container that imitates a small server with supervisord; it is

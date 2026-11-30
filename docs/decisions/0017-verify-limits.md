@@ -28,6 +28,13 @@ steered by hostile text could, and verify-or-undo is the guardrail that catches 
 rule, defaults and limits against the watchdog thresholds. `tests/unit/test_eval_replay.py`: every trace committed
 under `traces/` and `tests/trap-pack/traces/` replays to its recorded decisions under the current policy.
 
+## Seen in practice
+
+The same evening, in the `claude-sonnet-5-5` eval (24 runs, image with this rule), four proposals named `cpu_below`
+for 10 or 15 seconds, under the 30-second floor. Rule 8 refused each one with the reason, the model re-proposed a valid
+check, and every one of those runs recovered (`traces/eval-2026-11-30-sonnet/`, e.g.
+`inc-20261130-120303-cpu_high-1.jsonl`). Without the rule those checks would have passed on half the evidence.
+
 ## Not done
 
 The checks themselves stay coarse (ADR 0005): a fix that passes them and breaks something they do not measure is

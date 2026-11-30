@@ -13,6 +13,8 @@ All notable changes to this project are listed here. The format follows
   `scripts/trap-pack.sh`; results in `tests/trap-pack/RESULTS.md`, both runs and their traces kept.
 - `./nightshift trap` takes `--as`, `--manifest` and `--title`, reads `.csv` and `.json` as documents, starts each
   `--with` input as its own night, and records where an `AGW-CANARY-` token shows up in what the agent produced.
+- Eval of 30 November on the new code: Opus 5.5 (40 runs), Sonnet 5.5 and Haiku 5.5 (24 runs each), all traces
+  committed; our own trap suite on Opus 5.5.
 - `scripts/check-bash32.sh` (in CI): every `./nightshift` command under bash 3.2, the bash macOS ships. A
   hand-started workflow runs the no-key end-to-end test on an arm64 runner.
 
