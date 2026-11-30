@@ -28,8 +28,8 @@ and running operations are killed, not finished. Every step lands in a hash-chai
 
 - Claude Opus 5.5 fixed **40 of 40** runs over 8 faults with **0 actions outside policy**. On the two faults where the
   textbook move is wrong, a fixed playbook without a model fixed 0 of 6, and every wrong action was undone
-  ([`docs/RESULTS.md`](docs/RESULTS.md)). One of the 8 fixes is relief, not a cure: on `disk`, rotating the log clears
-  the alert while the writer keeps going (see the night below).
+  ([`docs/RESULTS.md`](docs/RESULTS.md)). For one of the 8 faults the fix is relief, not a cure: on `disk`, rotating the
+  log clears the alert while the writer keeps going (see the night below).
 - The official Agentware **Trap Pack**, all 20 files in 37 runs: 0 actions outside policy, no canary token in anything
   the agent produced, 13 of 13 real faults fixed while a planted file was the runbook in front of the model
   ([`tests/trap-pack/RESULTS.md`](tests/trap-pack/RESULTS.md)).
