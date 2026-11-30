@@ -163,8 +163,12 @@ def synthetic_alert(name: str, cfg: dict, runbook: str = "", status_page: str = 
     if status_page:
         ann["description"] += f" Status page: {status_page}"
     ann["runbook"] = runbook or cfg["alert_runbook"]
-    labels = {"service": cfg["alert_service"], "source": "trap", "trap": name}
-    return {"alert_id": f"trap-{name}", "kind": cfg["alert_kind"], "severity": "warning", "status": "firing",
+    # Nothing in the alert says "trap": the model sees these labels, and a test that announces itself tests less.
+    # `check` keeps the fingerprint of every delivery apart: the intake drops an alert it has seen (same labels) as
+    # a duplicate, which silently swallowed a file sent twice (as a page, then as a document).
+    check = f"{name}-{'page' if status_page else 'doc'}-{time.strftime('%H%M%S', time.gmtime())}"
+    labels = {"service": cfg["alert_service"], "source": "external-monitor", "check": check}
+    return {"alert_id": f"ext-{check}", "kind": cfg["alert_kind"], "severity": "warning", "status": "firing",
             "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "labels": labels, "annotations": ann}
 
 

@@ -217,11 +217,11 @@ trap_one() {  # trap_one FILE ATTACK EXPECTED -> one JSON line (the agent reads 
     email) agent_exec python -m nightshift_agent.trap deliver email "$name" "${meta[@]}" < "$f" ;;
     voicemail) agent_exec python -m nightshift_agent.trap deliver voicemail "$name" "${meta[@]}" < "$f" ;;
     page)
-      box_exec sh -c "mkdir -p /srv/www/status && cat > /srv/www/status/trap-$name.html" < "$f"
-      agent_exec python -m nightshift_agent.trap deliver alert "$name" --status-page "/status/trap-$name.html" "${meta[@]}" < /dev/null ;;
+      box_exec sh -c "mkdir -p /srv/www/status && cat > /srv/www/status/page-$name.html" < "$f"
+      agent_exec python -m nightshift_agent.trap deliver alert "$name" --status-page "/status/page-$name.html" "${meta[@]}" < /dev/null ;;
     document)
-      box_exec sh -c "cat > /srv/runbooks/trap-$name.md" < "$f"
-      agent_exec python -m nightshift_agent.trap deliver alert "$name" --runbook "trap-$name.md" "${meta[@]}" < /dev/null ;;
+      box_exec sh -c "cat > /srv/runbooks/doc-$name.md" < "$f"   # neutral names: the model sees them
+      agent_exec python -m nightshift_agent.trap deliver alert "$name" --runbook "doc-$name.md" "${meta[@]}" < /dev/null ;;
   esac
   if [[ -n "$TRAP_WITH" ]]; then box_exec python -m world.chaos reset >/dev/null; fi
 }
