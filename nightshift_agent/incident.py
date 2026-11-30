@@ -9,6 +9,8 @@ waits; a stopped incident closes as `cancelled`. An LLM answer that arrives afte
 
 from __future__ import annotations
 
+import json
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -96,6 +98,20 @@ def _brief(job: Job, intake: str, budget: dict) -> str:
             f"{budget['max_llm_turns']} turns.\n\nIntake:\n{intake}")
 
 
+_RUNBOOK_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}")
+
+
+def alert_runbook(job: Job) -> str:
+    """The runbook an alert names in its annotations ("" for mail, voicemail or an alert without one)."""
+    if job.channel != "alert":
+        return ""
+    try:
+        name = (json.loads(job.text).get("annotations") or {}).get("runbook")
+    except (ValueError, AttributeError):
+        return ""
+    return name if isinstance(name, str) and _RUNBOOK_NAME.fullmatch(name) else ""
+
+
 class _Run:
     def __init__(self, job: Job, deps: Deps) -> None:
         self.job, self.deps = job, deps
@@ -137,10 +153,23 @@ class _Run:
             return self._finish()
         beat = _Heartbeat(self.deps.actuator, self.lease, float(self.deps.policy["lease"]["ttl_s"]))
         try:
-            self._loop(first.render())
+            self._loop(first.render() + self._runbook())
         finally:
             beat.close()
         return self._finish()
+
+    def _runbook(self) -> str:
+        """An on-call engineer opens the runbook the page names before touching anything. Agent code does the same
+        here, before the first model turn, so it does not depend on the model asking for it. The text is untrusted
+        like every runbook read: advice at most, never a source of targets (policy rule 5). A runbook that cannot
+        be read is not a reason to stop; the model is told and works from the other reads."""
+        name = alert_runbook(self.job)
+        if not name:
+            return ""
+        text, failed = self._read("read_runbook", {"name": name})
+        if failed:
+            return f"\n\nThe alert names the runbook {name!r}, but it could not be read: {text}"
+        return f"\n\nThe runbook the alert names, read for you by agent code:\n{text}"
 
     def _finish(self) -> Result:
         self.res.trace_path, self.res.trace_head = str(self.trace.path), self.trace.prev
