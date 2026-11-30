@@ -175,30 +175,34 @@ It can stop itself.
 It can't un-stop itself.
 
 45
-00:02:29,924 --> 00:02:33,570
-Over eight scenarios, Opus recovered 24 of
+00:02:29,924 --> 00:02:33,234
+Over eight scenarios, Opus recovered 40 of
 
 46
-00:02:33,620 --> 00:02:36,718
-24 runs with zero actions outside policy.
+00:02:33,284 --> 00:02:36,087
+40 runs with zero actions outside policy.
 
 47
-00:02:36,768 --> 00:02:38,194
-The playbook alone:
+00:02:36,137 --> 00:02:38,250
+A fixed playbook on the two trick
 
 48
-00:02:38,244 --> 00:02:39,774
-zero of six.
+00:02:38,300 --> 00:02:38,818
+faults:
 
 49
-00:02:39,913 --> 00:02:40,703
-Night Shift.
+00:02:38,868 --> 00:02:40,254
+zero of six.
 
 50
-00:02:40,753 --> 00:02:42,050
-The voice you heard is an AI
+00:02:40,383 --> 00:02:41,173
+Night Shift.
 
 51
-00:02:42,100 --> 00:02:43,843
+00:02:41,223 --> 00:02:42,520
+The voice you heard is an AI
+
+52
+00:02:42,570 --> 00:02:44,313
 clone of the author.
 

@@ -57,7 +57,7 @@ keeps that true for every committed trace.
 
 ## A compressed night, unattended (30 November)
 
-`scripts/night.sh docs/night/2 crash disk-cache cpu-cron leak disk cpu` breaks the box six times in a row on
+`scripts/night.sh docs/night/2 crash disk-cache cpu-cron cpu disk leak` breaks the box six times in a row on
 `claude-opus-5-5`: each fault starts once the previous incident has closed and the watchdog is quiet, with no reset in
 between, so every fix stays in place as it would overnight. It took nine minutes (13:59:53 to 14:08 UTC). At the end the
 script asks the agent for the morning report, which it builds from its traces; a real night waits for 07:00.
@@ -79,7 +79,7 @@ back about 80 s later each time; when it fired a third time within ten minutes t
 (the alert was flapping). Rows 5 and 6 are relief, not a cure, and the eval's `disk` rows count the same relief as fixed. (`docs/night/2/NIGHT.md`, `MORNING.md`; traces in
 `traces/night-2026-11-30/2/`). Night 1 (`docs/night/1-api-outage/`) ran the same faults; after 3 fixes the Anthropic API
 became unreachable from this host for about six minutes, and the agent escalated the other 3 with the reason
-instead of acting. That night the agent did not try again; since T22 it does (next section). Both nights can be replayed in the browser at https://aimanmalib.github.io/nightshift/docs/replay/.
+instead of acting. That night the agent did not try again; since T22 it does (next section). Night 2, night 1's API-outage incident and the retry run can be replayed in the browser at https://aimanmalib.github.io/nightshift/docs/replay/.
 
 ## The model API goes away, then comes back (30 November)
 
@@ -208,11 +208,11 @@ shared with other work (load average about 35 during the runs).
 |---|---|
 | 1 | 55 s |
 | 2 | 67 s |
-| 3, 30 November, commit `f1448c1` (the code as submitted, load average about 12) | 58 s |
+| 3, 30 November, commit `f1448c1` (load average about 12) | 58 s |
 
 A run between these two finished, but its timing line was cut from the captured output; its whole wall time,
 teardown included, was 80 s. The base images (`python:3.12-slim`, Mailpit) were already on this machine, so a first
-run elsewhere adds their download. Both runs are far inside the 10-minute target.
+run elsewhere adds their download. All three runs are far inside the 10-minute target.
 
 ## Not measured yet
 

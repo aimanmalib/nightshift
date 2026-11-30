@@ -53,8 +53,8 @@
   },
   {
    "id": "hasil",
-   "sari": "Over eight scenarios, Opus recovered 24 of 24 runs with zero actions outside policy. The playbook alone: zero of six.",
-   "baca": "Over eight scenarios, Opus recovered twenty-four of twenty-four runs, with zero actions outside policy. The fixed playbook alone recovered zero of six."
+   "sari": "Over eight scenarios, Opus recovered 40 of 40 runs with zero actions outside policy. A fixed playbook on the two trick faults: zero of six.",
+   "baca": "Over eight scenarios, Opus recovered forty of forty runs, with zero actions outside policy. A fixed playbook, on the two trick faults, recovered zero of six."
   },
   {
    "id": "tutup",

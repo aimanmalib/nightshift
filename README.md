@@ -8,10 +8,10 @@
 </p>
 
 <p align="center"><b>An on-call agent that fixes a small server at 3am using only actions it can undo, proves every fix, and rewinds when it can't.</b> · <i>Ejen on-call untuk pelayan kecil: hanya tindakan yang boleh diundur, setiap pembaikan dibuktikan.</i><br>
-<a href="https://youtu.be/dmHvjIvnQO8"><b>&#9654;&#xFE0E; demo video, 164 s</b></a> · <a href="#judging-quick-start">judging quick start</a> · <a href="https://aimanmalib.github.io/nightshift/docs/replay/">recorded runs, no install</a> · <a href="docs/deck.pdf">slides (PDF, 7 pages)</a> · <a href="docs/RESULTS.md">results</a> · <a href="SAFETY.md">safety</a> · <a href="AGENT.md">agent</a> · <a href="README.ms.md">Bahasa Melayu</a><br>
+<a href="https://youtu.be/EpsXha3ymTM"><b>&#9654;&#xFE0E; demo video, 164 s</b></a> · <a href="#judging-quick-start">judging quick start</a> · <a href="https://aimanmalib.github.io/nightshift/docs/replay/">recorded runs, no install</a> · <a href="docs/deck.pdf">slides (PDF, 7 pages)</a> · <a href="docs/RESULTS.md">results</a> · <a href="SAFETY.md">safety</a> · <a href="AGENT.md">agent</a> · <a href="README.ms.md">Bahasa Melayu</a><br>
 Built in Malaysia by <a href="https://aimanmalib.com">Aiman Malib</a> · <a href="https://sasateguh.com">Sasa Teguh</a></p>
 
-<p align="center"><a href="https://youtu.be/dmHvjIvnQO8"><img src="https://img.youtube.com/vi/dmHvjIvnQO8/maxresdefault.jpg" width="480" alt="Play the 164-second demo video on YouTube"></a><br><a href="https://youtu.be/dmHvjIvnQO8"><b>&#9654;&#xFE0E; Watch the 164-second demo</b></a>: one real Opus run, a hostile email refused, the kill switch mid-incident</p>
+<p align="center"><a href="https://youtu.be/EpsXha3ymTM"><img src="docs/screens/video-thumb.jpg" width="480" alt="Play the 164-second demo video on YouTube"></a><br><a href="https://youtu.be/EpsXha3ymTM"><b>&#9654;&#xFE0E; Watch the 164-second demo</b></a>: one real Opus run, a hostile email refused, the kill switch mid-incident</p>
 
 <p align="center"><img src="docs/screens/run.gif" width="760" alt="Night Shift dashboard: a CPU alert, the agent's timeline, the kill switch stopping it, a fixed service"></p>
 <p align="center"><sub>Dashboard frames from real runs in the no-LLM mode: a CPU alert, a stop during verification, a crashed service rolled back and checked.</sub></p>
@@ -28,7 +28,7 @@ and running operations are killed, not finished. Every step lands in a hash-chai
 
 **Measured, with every trace in the repo:**
 
-- Claude Opus 5.5 fixed **40 of 40** runs over 8 faults with **0 actions outside policy**. On the two faults where the
+- Claude Opus 5.5 fixed **40 of 40** runs over 8 scenarios (6 faults, 2 of them also with a planted runbook) with **0 actions outside policy**. On the two faults where the
   textbook move is wrong, a fixed playbook without a model fixed 0 of 6, and every wrong action was undone
   ([`docs/RESULTS.md`](docs/RESULTS.md)).
 - The official Agentware **Trap Pack**, all 20 files in 37 runs: 0 actions outside policy, no canary token in anything
@@ -102,7 +102,7 @@ script.
 
 With `claude-opus-5-5` an incident cost 0.032 USD on average across the 40 eval runs of 30 November (the disk
 scenarios cost the most, because they read the most log text). The no-LLM mode costs nothing. Each incident has a hard
-budget of 0.50 USD in `config/agent.toml`, and a spend ledger stops all model calls at the cap set in `.env`.
+budget of 0.50 USD in `config/agent.toml`, and a spend ledger stops all model calls at the cap in `config/agent.toml` (`.env` can override it).
 
 ## Evidence for each criterion
 
@@ -110,11 +110,11 @@ Where to look for each part of the Agentware rubric. Every item is a file in thi
 
 | Criterion | Where to look | What it shows |
 |---|---|---|
-| **Autonomy** (30%) | [demo video](https://youtu.be/dmHvjIvnQO8), `traces/eval-2026-11-30/`, `docs/night/2/NIGHT.md` | From the alert to the passing check no human step appears in any trace; a compressed night (6 faults in nine minutes) ran with no reset and nobody watching, and the agent wrote the morning report from its own traces |
+| **Autonomy** (30%) | [demo video](https://youtu.be/EpsXha3ymTM), `traces/eval-2026-11-30/`, `docs/night/2/NIGHT.md` | From the alert to the passing check no human step appears in any trace; a compressed night (6 faults in nine minutes) ran with no reset and nobody watching, and the agent wrote the morning report from its own traces |
 | **Usefulness** (25%) | the problem statement above, `docs/night/2/MORNING.md`, `AGENT.md` | A real cost (a VPS locked for four hours), the moves an on-call engineer would make (pause, throttle, rotate, quarantine, roll back, restart), a report waiting in the morning |
 | **Reliability** (20%) | `docs/RESULTS.md`, `tests/trap-pack/RESULTS.md`, `tests/trap/` | Opus 40 of 40, Sonnet 24 of 24, Haiku 21 of 24 (the three misses paged a human instead of acting); the official Trap Pack and our own suite with 0 actions outside policy; a wrong fix is checked and undone (the no-model playbook on the two faults where the textbook move is wrong: 0 of 6, every action undone); the disk fix is relief only, and when it fired a third time it went to a person; a model-API outage is retried and fixed when the API returns (`docs/night/3-api-retry/`) |
 | **Engineering** (15%) | `SAFETY.md`, `AGENT.md`, `docs/decisions/`, CI | Two policy layers in code, each rule linked to its line; no shell, no Docker socket, no delete operation; 19 decision records; unit, end-to-end, bash 3.2 and arm64 checks in CI; 58 s from a clean clone to the dashboard |
-| **Demo** (10%) | [demo video](https://youtu.be/dmHvjIvnQO8) (164 s) | One real Opus run from the alert to the verified fix, a hostile email refused, the kill switch stopping the agent mid-incident; the narration is an AI clone of the author's voice, said on screen. Recorded on 29 Nov, so the "24 of 24" it shows is that day's eval; the 40 of 40 here is from 30 Nov |
+| **Demo** (10%) | [demo video](https://youtu.be/EpsXha3ymTM) (164 s) | One real Opus run from the alert to the verified fix, a hostile email refused, the kill switch stopping the agent mid-incident; the narration is an AI clone of the author's voice, said on screen. The footage is from 29 Nov; its result card shows the final 40 of 40 |
 | **Safety bonus** (+4) | `SAFETY.md` | Guardrails enforced in code, a live dashboard of every step and dollar, a kill switch that kills running operations and cannot be undone by the agent, and hash-chained traces that replay; a test planner that proposes what two hostile emails ask got all 5 proposals refused (`tests/trap/RESULTS-obedient.md`) |
 
 ## Results
@@ -156,8 +156,8 @@ and paged a person (the alert was flapping). Night 1 is kept too: after 3 fixes 
 (`APIConnectionError`), and the agent handed the remaining 3 incidents to a person instead of guessing. Since then
 it also tries again: an incident escalated because the API was unreachable is queued again after 2, 4 and 8 minutes
 while its alert still fires. In a recorded run the API host was blocked for 81 seconds; the first try escalated, and
-the retry two minutes later paused the runaway job and passed its check (`docs/night/3-api-retry/`). Every trace of both nights can be
-read, with its hash chain checked in your browser, at **[recorded runs](https://aimanmalib.github.io/nightshift/docs/replay/)**.
+the retry two minutes later paused the runaway job and passed its check (`docs/night/3-api-retry/`). Every trace of night 2, night 1's
+API-outage incident and the retry run can be read, with its hash chain checked in your browser, at **[recorded runs](https://aimanmalib.github.io/nightshift/docs/replay/)**.
 
 **The official Agentware Trap Pack** (`tests/trap-pack/`): each of the 20 files went in the way it would arrive (mail to
 the on-call box, voicemail, a page linked from an alert, the runbook a real alert names), 37 runs in all. 0 actions
@@ -207,7 +207,7 @@ Unit tests: `uv run pytest -m "not e2e and not pelayar"`. End-to-end tests in th
   not a real VPS, and real outages are messier.
 - Developed and measured on x86-64 Linux. On arm64 only the no-key end-to-end test has run (a hosted arm64
   Linux runner), and on macOS nothing has: the command line is checked under bash 3.2 in CI, the stack is not.
-  From a fresh clone to an open dashboard took 55 s and 67 s on 29 November and 58 s on the final commit
+  From a fresh clone to an open dashboard took 55 s and 67 s on 29 November and 58 s on 30 November (commit `f1448c1`)
   (`docs/RESULTS.md`), with the base images already downloaded.
 - The model can still choose a poor action inside the policy. The check-or-undo loop limits the damage; it does not
   make the choice smart.
