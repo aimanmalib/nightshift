@@ -43,6 +43,8 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
+- `./nightshift up` and `doctor` said the model was on when only `OPENAI_API_KEY` was set (that adapter is not built,
+  so the agent ran offline), and `up` ignored `NIGHTSHIFT_LLM` given in the shell; both now say what the agent runs.
 - The agent waited 30 s for an actuator call while an action may run for 120 s, so a slow action could be reported
   failed while it was still running; the agent now waits 130 s, and a test keeps it above the action limit.
 - The actuator read a halt file it could not parse as "not halted". It now fails closed: no file means not

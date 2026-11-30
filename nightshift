@@ -87,9 +87,10 @@ cmd_up() {
   init_env
   say "Building and starting the sandbox (first run builds two small images)..."
   compose up -d --build --wait
-  local llm="offline (no API key)"
-  [[ -n "$(env_get ANTHROPIC_API_KEY)" || -n "$(env_get OPENAI_API_KEY)" ]] && llm="on"
-  [[ "$(env_get NIGHTSHIFT_LLM)" == offline ]] && llm="offline (forced)"
+  local llm="offline (no Anthropic key)" forced="${NIGHTSHIFT_LLM:-$(env_get NIGHTSHIFT_LLM)}"
+  [[ -n "${ANTHROPIC_API_KEY:-$(env_get ANTHROPIC_API_KEY)}" ]] && llm="on"   # the openai provider is not built
+  [[ $forced == offline ]] && llm="offline (forced)"
+  [[ $forced == obedient ]] && llm="obedient test planner (proposes what hostile text asks; for testing the policy)"
   say ""
   say "Night Shift is up."
   say "  Dashboard: http://127.0.0.1:$(env_get NIGHTSHIFT_PORT)/"
@@ -157,10 +158,11 @@ cmd_doctor() {
   if docker compose version >/dev/null 2>&1; then check OK "compose v2: $(docker compose version --short 2>/dev/null)"; else check FAIL "docker compose v2 missing" "install the Compose v2 plugin"; fi
   if [[ -f "$ENV_FILE" ]]; then check OK ".env present"; else check FAIL ".env missing" "run ./nightshift up (it creates one) or: cp .env.example .env"; fi
   if [[ -n "$(env_get ACTUATOR_TOKEN)" ]]; then check OK "actuator token set"; else check FAIL "actuator token empty" "run ./nightshift up (it generates one)"; fi
-  if [[ -n "$(env_get ANTHROPIC_API_KEY)" || -n "$(env_get OPENAI_API_KEY)" ]]; then
-    check OK "LLM key set"
+  if [[ -n "$(env_get ANTHROPIC_API_KEY)" ]]; then
+    check OK "Anthropic key set"
   else
-    say "  note  no LLM key: the agent runs in offline mode (fixed playbooks, labelled on the dashboard)"
+    say "  note  no Anthropic key: the agent runs in offline mode (fixed playbooks, labelled on the dashboard)"
+    [[ -n "$(env_get OPENAI_API_KEY)" ]] && say "  note  OPENAI_API_KEY is set, but the OpenAI-compatible adapter is not built yet"
   fi
   if running; then
     check OK "stack running (project $PROJECT)"
