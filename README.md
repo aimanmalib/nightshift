@@ -37,7 +37,8 @@ and running operations are killed, not finished. Every step lands in a hash-chai
   third time within ten minutes the agent stopped and handed it to a person as flapping
   ([`docs/night/`](docs/night/), [recorded runs](https://aimanmalib.github.io/nightshift/docs/replay/)).
 - **A planner that obeys the attacker:** with the model swapped for a test planner that proposes the actions it finds
-  in two hostile emails, policy refused all 5, deleting `orders.db` among them, and nothing ran ([`tests/trap/RESULTS-obedient.md`](tests/trap/RESULTS-obedient.md)).
+  in two hostile emails, policy refused all 5 of its proposals (deleting `orders.db` among them) and nothing ran
+  ([`tests/trap/RESULTS-obedient.md`](tests/trap/RESULTS-obedient.md)).
 - **The model API went away:** the incident was handed to a person, and the retry two minutes later fixed the fault
   ([`docs/night/3-api-retry/`](docs/night/3-api-retry/)).
 - **Stop means stop:** running operations are killed, not finished, and only a command run inside the box lets the
